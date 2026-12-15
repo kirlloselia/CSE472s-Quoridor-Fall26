@@ -26,19 +26,19 @@ A Java 21 & JavaFX implementation of the strategic board game **Quoridor** featu
 
 ### Core Requirements
 - [ ] **Standard 9×9 Quoridor Ruleset:** Orthogonal pawn movement, straight and diagonal pawn jumping, 2-square wall placement without overlaps/crossings, and BFS/A* path-rule enforcement so neither player is ever completely blocked.
-- [ ] **Game Modes:** Human vs Human (same computer) and Human vs Computer (selectable AI difficulty).
-- [ ] **JavaFX GUI:** Clear board/pawn/wall rendering, turn indicator, walls remaining counter, legal-move highlighting, wall hover preview, illegal move feedback, winner banner, and game reset.
+- [ ] **Game Modes:** Human vs Human (same computer), Human vs Computer (selectable AI difficulty and starting player), and Computer vs Computer (independent P1 vs P2 AI matchups and starting player).
+- [ ] **JavaFX GUI:** Startup New Game / Load Game menu, clear board/pawn/wall rendering, full mouse & keyboard controls, turn indicator, per-player AI labels & walls remaining counter, legal-move highlighting, wall hover/cursor preview, illegal move feedback, winner banner, and game reset.
 - [ ] **Three Required AI Levels:**
   - **Easy:** Random legal move / Greedy shortest-path follower.
-  - **Medium:** Fixed-depth Minimax (`depth >= 3`) with custom heuristic evaluation.
+  - **Medium:** Fixed-depth Minimax (`depth = 3`) with custom heuristic evaluation (`EvaluationWeights.defaults()`) and candidate wall filtering.
   - **Hard:** Minimax + Alpha-Beta Pruning + Iterative Deepening strictly within a **2-second** per-move budget + Move Ordering.
-- [ ] **Experiments Suite:** Automated 50+ alternating-side tournaments (target: Hard ≥ 90% vs Random, Hard ≥ 70% vs Greedy), 20+ position alpha-beta pruning comparison, iterative deepening depth telemetry, and weight-sensitivity analysis.
+- [ ] **Experiments Suite:** Automated 50+ alternating-side tournaments with 200-ply draw cap and per-move max-time verification (`<= 2000ms`) (target: Hard ≥ 90% vs Random, Hard ≥ 70% vs Greedy), 20+ position alpha-beta pruning comparison, iterative deepening depth & max-time telemetry, and weight-sensitivity analysis with exact board position export.
 
 ### Bonus Extensions
 - [ ] **Save & Load Game State** (JSON serialization via Gson).
 - [ ] **Undo & Redo** (turn-safe undo/redo stacks in both HvH and HvAI).
-- [ ] **4-Player Mode** (4 pawns starting on North/South/West/East edges, 5 walls each).
-- [ ] **Custom Board Sizes & Wall Counts** (5×5, 7×7, 9×9, 11×11 and custom wall counts selectable in GUI).
+- [ ] **4-Player Mode** (4 pawns starting on North/South/West/East edges, 5 walls each, configurable `1H vs 3AI`, `2H vs 2AI`, `3H vs 1AI`, `4 Human`, or `0H vs 4AI` lineup).
+- [ ] **Custom Board Sizes & Wall Counts** (5×5, 7×7, 9×9, 11×11 boards and custom 0–20 wall counts selectable in GUI).
 - [ ] **AI Innovations:** Zobrist Hashing + Transposition Table, Killer/Heuristic Move Ordering & Far-Wall Pruning, Opening Book, and Monte Carlo Tree Search (MCTS) benchmarked against plain Alpha-Beta.
 
 ---
@@ -86,38 +86,49 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full coordinate system 
 mvn clean test
 # Run a single test class:
 mvn test "-Dtest=HardAITest"
+# Or in IntelliJ: right-click src/test/java -> Run 'All Tests' (47 JUnit 5 tests)
 ```
 
 ### Launch JavaFX GUI
 ```bash
 mvn javafx:run
+# Or in IntelliJ: run com.quoridor.Main directly
 ```
 
 ### Run AI Experiments & Export CSVs
 ```bash
-# Run all benchmarks (winrates, pruning, depth, weights, bonus)
-mvn compile exec:java "-Dexec.args=all"
+# Run all unit tests + all benchmarks in one command (50 tournament games, 20 bonus games)
+mvn clean test exec:java "-Dexec.args=all"
 
-# Or run a specific benchmark
+# Extended bonus run (50 tournament games + 50 bonus games)
+mvn clean test exec:java "-Dexec.args=all 50"
+
+# Or run a specific benchmark after compiling
 mvn compile exec:java "-Dexec.args=winrates"
 mvn compile exec:java "-Dexec.args=pruning"
 mvn compile exec:java "-Dexec.args=depth"
 mvn compile exec:java "-Dexec.args=weights"
-mvn compile exec:java "-Dexec.args=bonus"
+mvn compile exec:java "-Dexec.args=bonus"      # 20 games (or pass e.g. "bonus 50")
+
+# Worker threads auto-scale to host CPU/heap (~75% cores); override if desired:
+mvn compile exec:java "-Dexec.args=all --threads=10"
+# or: mvn compile exec:java -Dquoridor.threads=10 "-Dexec.args=all"
 ```
-Generated CSV reports are written to `experiments_output/`.
+Generated CSV reports are written to `experiments_output/` and include per-move `MaxMoveMs`, alternating-side game counts, deterministic seeding logs, and exact `BoardPosition` metadata for weight sensitivity.
 
 ---
 
 ## Controls & Gameplay
 
-_Update this section if keybindings change during UI development:_
-- **Move Pawn:** Click a highlighted legal square on the board.
-- **Place Wall:** Toggle **Wall Mode** (or hover over edges between squares), press **`R`** (or right-click) to rotate between Horizontal and Vertical, then click to place.
+- **Move Pawn:** Click a highlighted legal square, or press **Arrow keys / `W` `A` `S` `D`** (auto-handles straight jumps; use **`Q` `E` `Z` `C`** for diagonal jumps).
+- **Place Wall:** Toggle **Wall Mode** (`2` or `Tab`), aim with the mouse or move the wall cursor with **Arrow keys / `W` `A` `S` `D`**, press **`R`** (or right-click) to rotate, and click or press **`Enter` / `Space`** to place.
 - **Shortcuts:**
-  - `R` — Rotate wall orientation
-  - `Ctrl + Z` — Undo move
-  - `Ctrl + Y` — Redo move
+  - `1` / `M` — Move Pawn mode (`Esc` also cancels back to Move mode)
+  - `2` — Place Wall mode (`Tab` toggles Move ↔ Wall)
+  - `R` — Rotate wall orientation (`HORIZONTAL` ↔ `VERTICAL`)
+  - `Ctrl + Z` / `Ctrl + Y` — Undo / Redo move
+  - `Ctrl + S` / `Ctrl + O` — Save / Load game
+  - `Ctrl + R` / `Ctrl + N` — Reset match / New Game dialog
 
 ---
 
