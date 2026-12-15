@@ -6,8 +6,7 @@ import java.util.Objects;
 
 /**
  * Represents a player's state in the game (position, walls remaining, and human/AI control).
- * <p>
- * Assigned to: <b>Kirllos</b>
+ * @author Kirllos
  */
 public class Player {
 
@@ -20,6 +19,9 @@ public class Player {
     public Player(PlayerId id, Position position, int wallsRemaining, boolean human, AILevel aiLevel) {
         this.id = Objects.requireNonNull(id, "id must not be null");
         this.position = Objects.requireNonNull(position, "position must not be null");
+        if (wallsRemaining < 0) {
+            throw new IllegalArgumentException("wallsRemaining must be >= 0, got: " + wallsRemaining);
+        }
         this.wallsRemaining = wallsRemaining;
         this.human = human;
         this.aiLevel = aiLevel;
@@ -49,23 +51,23 @@ public class Player {
      * Updates this player's pawn position.
      */
     public void moveTo(Position newPosition) {
-        // TODO(Kirllos): Validate non-null newPosition and update this.position.
-        throw new UnsupportedOperationException("TODO(Kirllos): Implement Player.moveTo");
+        this.position = Objects.requireNonNull(newPosition, "newPosition must not be null");
     }
 
     /**
      * Decrements {@link #wallsRemaining} by 1 after placing a wall.
      */
     public void decrementWalls() {
-        // TODO(Kirllos): Throw IllegalStateException if wallsRemaining <= 0, otherwise decrement wallsRemaining.
-        throw new UnsupportedOperationException("TODO(Kirllos): Implement Player.decrementWalls");
+        if (wallsRemaining <= 0) {
+            throw new IllegalStateException("Player " + id + " has no walls remaining");
+        }
+        wallsRemaining--;
     }
 
     /**
      * Creates an independent deep copy of this player for AI search snapshots and Undo/Redo.
      */
     public Player copy() {
-        // TODO(Kirllos): Return a new Player with identical fields.
-        throw new UnsupportedOperationException("TODO(Kirllos): Implement Player.copy");
+        return new Player(id, position, wallsRemaining, human, aiLevel);
     }
 }
