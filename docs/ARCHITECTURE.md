@@ -14,9 +14,9 @@ com.quoridor
 ├── ai                           # [George] AIPlayer interface, TimeBudget, Random, Greedy, Minimax, HardAI
 │   ├── eval                     # [George] EvaluationFunction, EvaluationWeights, HeuristicEvaluator
 │   └── advanced                 # [Ahmed] Bonus: ZobristHash, TranspositionTable, MoveOrderer, OpeningBook, MctsAI
-├── experiments                  # [Ahmed] Automated tournament and benchmark CLI
+├── experiments                  # [Mark] Automated tournament and benchmark CLI
 ├── controller                   # [Mark] GameController, GameEventListener, UndoRedoManager
-├── persistence                  # [Mark] Bonus: SaveData, GameSerializer (Gson), SaveLoadManager
+├── persistence                  # [Andro] Bonus: SaveData, GameSerializer (Gson), SaveLoadManager
 └── ui                           # [Andro] JavaFX UI: QuoridorApp, MainWindow, BoardCanvas, HudPanel, SetupDialog
 ```
 
@@ -111,7 +111,7 @@ sequenceDiagram
 
 ## 4. AI Search Architecture & Bonus Hooks
 
-`HardAI` is designed with toggleable flags (`useMoveOrdering`, `useTranspositionTable`, `useOpeningBook`, `diversifyTies`, `useIterativeDeepening`) so George and Ahmed can benchmark each optimization independently:
+`HardAI` is designed with toggleable flags (`useMoveOrdering`, `useTranspositionTable`, `useOpeningBook`, `diversifyTies`, `useIterativeDeepening`) so George, Ahmed, and Mark can benchmark each optimization independently:
 
 ### In-Place Make/Unmake & Fast Rules Engine
 - **Make/Unmake Search:** `HardAI` and `MinimaxAI` copy `GameState` once at the root and mutate/restore a single working state using `GameState.applyMove(...)` and `GameState.undoMove(...)` (with `Player.incrementWalls()`) inside `try / finally` blocks.
@@ -120,7 +120,9 @@ sequenceDiagram
 ### HardAI Search Modes
 - **Fixed-Depth Alpha-Beta (`HardAI.fixedDepthAlphaBeta(...)`):** Disables iterative deepening, move ordering, TT, and opening book so `PruningBenchmark` compares pure Alpha-Beta against `MinimaxAI` at identical depth.
 - **Standard `HardAI`:** Alpha-Beta + Iterative Deepening strictly within `TimeBudget` (default `2000ms`), paired with `MoveOrderer` (active-play wall relevance mask, killer & history heuristics, and opponent shortest-path cut scoring), Aspiration Windows (`±25.0` from depth 4+), Principal Variation Search (PVS), conservative Late Move Reductions (`ply >= 2`, `depth >= 4`, move index `>= 8` on non-killer walls), a `NO_WALLS_DEPTH_CAP = 8` endgame race cap, and forced-win early stopping.
-- **Enhanced Hard AI (`HardAI.withBonusOptimizations()` — used by GUI `AILevel.HARD`):** Adds O(1) incremental 64-bit `ZobristHash` updates, a `2^19`-entry bitmask-indexed `TranspositionTable` (with cycle-safe active-path skipping), and a 6-ply center-race `OpeningBook`.
+- **Enhanced Hard AI (`HardAI.withBonusOptimizations()` — used by GUI `AILevel.HARD`):** Adds O(1) incremental 64-bit `ZobristHash` updates, a `2^19`-entry bitmask-indexed `TranspositionTable` (with cycle-safe active-path skipping), and a center-race `OpeningBook` (first 6 plies in 2-player and rounds 1–2 in 4-player).
+- **4-Player Mode Search & Pacing:** In 4-player matches, `MoveOrderer` focuses wall candidates around the active pawn and leading rival(s) plus self-interested opponent reply filtering (`filterFourPlayerOpponentMoves`), `GameController` allocates a `1000ms` per-AI turn budget so 3 consecutive AIs finish within `~3s` per round while still reaching depth 8+, and `GameConfig.startingPlayerIndex` lets the user start either Human (`P1`) or AI (`P2`) first across both Human+AI modes.
 
 ### Heuristic Evaluation (`HeuristicEvaluator`)
 - Combines shortest-path differential (with diminishing returns above `PATH_LEAD_SOFT_CAP = 6.0` at `0.35x` tail weight so the AI preserves reserve walls when comfortably ahead), wall count differential plus `sqrt` wall reserve, endgame urgency (`18 / (path + 1)`), tight-race endgame tempo (`±5.0` when `minPath <= 4`, preserving `0.0` initial symmetry), pawn mobility, goal progress, and jump opportunity.
+- In 4-player mode, `HeuristicEvaluator` weights all three rivals (`65%` leader, `25%` second, `10%` third), compares against average rival wall reserves, and adds an emergency crisis penalty when any rival is within 1–2 steps of winning.

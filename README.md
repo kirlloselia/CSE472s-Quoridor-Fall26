@@ -127,9 +127,9 @@ _Update this section if keybindings change during UI development:_
 | :--- | :--- | :--- |
 | **Kirllos** | `com.quoridor.model`, `com.quoridor.rules` | Board/GameState, PathFinder (BFS/A*), MoveValidator, Jump & Path rules, 4P & Custom Board rules |
 | **George** | `com.quoridor.ai`, `com.quoridor.ai.eval` | AIPlayer contract, Easy (Random/Greedy), Medium (Minimax), Hard (Alpha-Beta + ID + 2s budget), Heuristic Evaluation |
-| **Ahmed** | `com.quoridor.ai.advanced`, `com.quoridor.experiments` | Zobrist + Transposition Table, MoveOrderer, OpeningBook, MCTS, Benchmarks & CSV Exporter |
-| **Andro** | `com.quoridor.ui`, `styles/theme.css` | BoardCoordinateMapper, BoardCanvas rendering & previews, HudPanel, SetupDialog, MainWindow, Styling |
-| **Mark** | `com.quoridor.controller`, `com.quoridor.persistence` | GameController, Async AI thread orchestration, Undo/Redo, Save/Load JSON, Integration Tests, Report & Demo Lead |
+| **Ahmed** | `com.quoridor.ai.advanced` | Zobrist Hashing, Transposition Table, MoveOrderer, OpeningBook, Monte Carlo Tree Search (MCTS) |
+| **Andro** | `com.quoridor.ui`, `com.quoridor.persistence`, `styles/theme.css` | BoardCoordinateMapper, BoardCanvas, HudPanel, SetupDialog, MainWindow, Styling, JSON Save/Load |
+| **Mark** | `com.quoridor.controller`, `com.quoridor.experiments` | GameController, Async AI thread orchestration, Undo/Redo, Tournament & Benchmark Suite, CSV Exporter |
 
 Full member checklists, deliverables, and ownership details are in [docs/TEAM_ROLES.md](docs/TEAM_ROLES.md).
 
