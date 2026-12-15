@@ -3,6 +3,7 @@ package com.quoridor.model;
 /**
  * Immutable 0-indexed board coordinate {@code (row, col)}.
  * Row 0 is top (North), col 0 is left (West).
+ * @author Kirllos
  */
 public record Position(int row, int col) {
 

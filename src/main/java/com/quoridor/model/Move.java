@@ -4,6 +4,7 @@ import java.util.Objects;
 
 /**
  * Immutable representation of a single turn action: either a pawn move or a wall placement.
+ * @author Kirllos
  */
 public final class Move {
 

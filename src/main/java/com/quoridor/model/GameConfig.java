@@ -10,8 +10,7 @@ import java.util.Objects;
 /**
  * Immutable game configuration supporting standard 9x9 2-player Quoridor
  * as well as bonus 4-player mode and custom odd board sizes / wall counts.
- * <p>
- * Assigned to: <b>Kirllos</b>
+ * @author Kirllos
  */
 public final class GameConfig {
 
@@ -31,18 +30,28 @@ public final class GameConfig {
             int wallsPerPlayer,
             GameMode gameMode,
             Map<PlayerId, AILevel> aiLevels) {
-        // TODO(Kirllos): Validate configuration constraints:
-        //  1. boardSize must be >= 5 and odd (e.g., 5, 7, 9, 11).
-        //  2. playerCount must be 2 or 4.
-        //  3. wallsPerPlayer must be >= 0.
-        //  4. If gameMode == HUMAN_VS_AI, P2 should have a non-null AILevel in aiLevels.
+        if (boardSize < 5 || boardSize % 2 == 0) {
+            throw new IllegalArgumentException("boardSize must be an odd integer >= 5, got: " + boardSize);
+        }
+        if (playerCount != 2 && playerCount != 4) {
+            throw new IllegalArgumentException("playerCount must be 2 or 4, got: " + playerCount);
+        }
+        if (wallsPerPlayer < 0) {
+            throw new IllegalArgumentException("wallsPerPlayer must be >= 0, got: " + wallsPerPlayer);
+        }
+        this.gameMode = Objects.requireNonNull(gameMode, "gameMode must not be null");
+        Map<PlayerId, AILevel> tempLevels = new EnumMap<>(PlayerId.class);
+        if (aiLevels != null) {
+            tempLevels.putAll(aiLevels);
+        }
+        Map<PlayerId, AILevel> copiedLevels = Collections.unmodifiableMap(tempLevels);
+        if (gameMode == GameMode.HUMAN_VS_AI && !copiedLevels.containsKey(PlayerId.P2)) {
+            throw new IllegalArgumentException("HUMAN_VS_AI mode requires an AILevel for P2");
+        }
         this.boardSize = boardSize;
         this.playerCount = playerCount;
         this.wallsPerPlayer = wallsPerPlayer;
-        this.gameMode = Objects.requireNonNull(gameMode, "gameMode must not be null");
-        this.aiLevels = aiLevels == null
-                ? Collections.emptyMap()
-                : Collections.unmodifiableMap(new EnumMap<>(aiLevels));
+        this.aiLevels = copiedLevels;
     }
 
     /**

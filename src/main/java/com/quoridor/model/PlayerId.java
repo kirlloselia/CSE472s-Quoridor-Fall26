@@ -10,6 +10,7 @@ package com.quoridor.model;
  *   <li>{@link #P3}: Starts left-center {@code (mid, 0)}, goal {@code col == boardSize - 1}.</li>
  *   <li>{@link #P4}: Starts right-center {@code (mid, boardSize - 1)}, goal {@code col == 0}.</li>
  * </ul>
+ * @author Kirllos
  */
 public enum PlayerId {
     P1(0, "Player 1"),

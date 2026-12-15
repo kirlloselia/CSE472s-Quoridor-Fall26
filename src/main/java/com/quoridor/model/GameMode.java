@@ -2,6 +2,7 @@ package com.quoridor.model;
 
 /**
  * Supported match modes.
+ * @author Kirllos
  */
 public enum GameMode {
     HUMAN_VS_HUMAN("Human vs Human"),
