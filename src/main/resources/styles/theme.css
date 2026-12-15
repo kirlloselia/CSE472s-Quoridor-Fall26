@@ -1,0 +1,48 @@
+/*
+ * Quoridor AI — JavaFX Theme Stylesheet
+ * Assigned to: Andro
+ *
+ * TODO(Andro): Refine typography, button states, player badge colors, and error banner styles.
+ */
+
+.main-window {
+    -fx-background-color: #1e242b;
+}
+
+.hud-panel {
+    -fx-background-color: #272f38;
+    -fx-pref-width: 300px;
+    -fx-border-color: #3a4450;
+    -fx-border-width: 0 0 0 1;
+}
+
+.hud-panel .label {
+    -fx-text-fill: #e8edf2;
+    -fx-font-size: 13px;
+}
+
+.hud-panel .button,
+.hud-panel .toggle-button {
+    -fx-background-color: #36414e;
+    -fx-text-fill: #f0f4f8;
+    -fx-background-radius: 6;
+    -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
+    -fx-max-width: Infinity;
+}
+
+.hud-panel .button:hover,
+.hud-panel .toggle-button:hover {
+    -fx-background-color: #465466;
+}
+
+.hud-panel .toggle-button:selected {
+    -fx-background-color: #d97706;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+
+.status-error {
+    -fx-text-fill: #f87171;
+    -fx-font-weight: bold;
+}
