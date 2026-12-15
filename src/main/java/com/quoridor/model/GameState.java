@@ -1,5 +1,7 @@
 package com.quoridor.model;
 
+import com.quoridor.ai.AILevel;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -8,8 +10,7 @@ import java.util.Objects;
 /**
  * Complete mutable snapshot of a Quoridor match at a given ply.
  * Supports 2-player and bonus 4-player modes plus custom board sizes.
- * <p>
- * Assigned to: <b>Kirllos</b>
+ * @author Kirllos
  */
 public class GameState {
 
@@ -23,7 +24,7 @@ public class GameState {
     public GameState(GameConfig config) {
         this.config = Objects.requireNonNull(config, "config must not be null");
         this.board = new Board(config.getBoardSize());
-        this.players = new ArrayList<>();
+        this.players = new ArrayList<>(config.getPlayerCount());
         this.currentPlayerIndex = 0;
         this.turnCount = 0;
         this.winner = null;
@@ -49,10 +50,14 @@ public class GameState {
     }
 
     private void initializePlayers(GameConfig config) {
-        // TODO(Kirllos): Initialize 2 players (P1, P2) or 4 players (P1..P4) using
-        //  PlayerId.forIndex(i), startingPosition(config.getBoardSize()),
-        //  config.getWallsPerPlayer(), human vs AI flags from config.getGameMode() & config.getAiLevels().
-        throw new UnsupportedOperationException("TODO(Kirllos): Implement GameState.initializePlayers");
+        int size = config.getBoardSize();
+        // A player is human unless an AI level was explicitly assigned to their slot.
+        for (int i = 0; i < config.getPlayerCount(); i++) {
+            PlayerId id = PlayerId.forIndex(i);
+            AILevel aiLevel = config.getAiLevels().get(id);
+            boolean human = (aiLevel == null);
+            players.add(new Player(id, id.startingPosition(size), config.getWallsPerPlayer(), human, aiLevel));
+        }
     }
 
     public GameConfig getConfig() {
@@ -79,42 +84,53 @@ public class GameState {
      * Returns the {@link Player} whose turn it currently is.
      */
     public Player getCurrentPlayer() {
-        // TODO(Kirllos): Return players.get(currentPlayerIndex).
-        throw new UnsupportedOperationException("TODO(Kirllos): Implement GameState.getCurrentPlayer");
+        return players.get(currentPlayerIndex);
     }
 
     /**
      * Looks up a player by {@link PlayerId}.
      */
     public Player getPlayer(PlayerId id) {
-        // TODO(Kirllos): Find and return matching Player, or throw IllegalArgumentException.
-        throw new UnsupportedOperationException("TODO(Kirllos): Implement GameState.getPlayer");
+        for (Player player : players) {
+            if (player.getId() == id) {
+                return player;
+            }
+        }
+        throw new IllegalArgumentException("Player not found in this game: " + id);
     }
 
     /**
      * Convenience helper for 2-player AI code: returns the opposing {@link Player}.
      */
     public Player getOpponent(PlayerId id) {
-        // TODO(Kirllos): For 2-player games return the other player (P1 <-> P2).
-        throw new UnsupportedOperationException("TODO(Kirllos): Implement GameState.getOpponent");
+        if (players.size() != 2) {
+            throw new IllegalStateException("getOpponent is only valid for 2-player games");
+        }
+        return players.get(0).getId() == id ? players.get(1) : players.get(0);
     }
 
     /**
-     * Applies an already-validated {@link Move} to this state (or returns a new state; keep contract consistent).
-     * This method mutates {@code this} and returns {@code this} for fluent chaining on {@link #copy()}.
-     *
-     * @param move a legal move
-     * @return this updated GameState
+     * Applies an already-validated {@link Move} to this state and returns {@code this}.
      */
     public GameState applyMove(Move move) {
-        // TODO(Kirllos):
-        //  1. Reject if isTerminal() is already true.
-        //  2. If move.isPawnMove(): move current player's pawn to move.getTargetPosition();
-        //     if currentPlayer.getId().isGoal(target, board.getSize()), set winner = currentPlayer.getId().
-        //  3. If move.isWallPlacement(): board.placeWall(move.getWall()) and currentPlayer.decrementWalls().
-        //  4. Increment turnCount and advance currentPlayerIndex = (currentPlayerIndex + 1) % players.size().
-        //  5. Return this.
-        throw new UnsupportedOperationException("TODO(Kirllos): Implement GameState.applyMove");
+        Objects.requireNonNull(move, "move must not be null");
+        if (isTerminal()) {
+            throw new IllegalStateException("Cannot apply move after game is already over");
+        }
+        Player current = getCurrentPlayer();
+        if (move.isPawnMove()) {
+            Position target = move.getTargetPosition();
+            current.moveTo(target);
+            if (current.getId().isGoal(target, board.getSize())) {
+                winner = current.getId();
+            }
+        } else {
+            board.placeWall(move.getWall());
+            current.decrementWalls();
+        }
+        turnCount++;
+        currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        return this;
     }
 
     public boolean isTerminal() {
@@ -129,7 +145,10 @@ public class GameState {
      * Creates a completely independent deep copy of this {@link GameState}.
      */
     public GameState copy() {
-        // TODO(Kirllos): Deep-copy board and every Player in players, then construct a new GameState.
-        throw new UnsupportedOperationException("TODO(Kirllos): Implement GameState.copy");
+        List<Player> copiedPlayers = new ArrayList<>(players.size());
+        for (Player p : players) {
+            copiedPlayers.add(p.copy());
+        }
+        return new GameState(config, board.copy(), copiedPlayers, currentPlayerIndex, turnCount, winner);
     }
 }
