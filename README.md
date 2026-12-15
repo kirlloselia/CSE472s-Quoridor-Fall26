@@ -84,6 +84,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full coordinate system 
 ### Build & Run Tests
 ```bash
 mvn clean test
+# Run a single test class:
+mvn test "-Dtest=HardAITest"
 ```
 
 ### Launch JavaFX GUI
@@ -94,14 +96,14 @@ mvn javafx:run
 ### Run AI Experiments & Export CSVs
 ```bash
 # Run all benchmarks (winrates, pruning, depth, weights, bonus)
-mvn compile exec:java -Dexec.args="all"
+mvn compile exec:java "-Dexec.args=all"
 
 # Or run a specific benchmark
-mvn compile exec:java -Dexec.args="winrates"
-mvn compile exec:java -Dexec.args="pruning"
-mvn compile exec:java -Dexec.args="depth"
-mvn compile exec:java -Dexec.args="weights"
-mvn compile exec:java -Dexec.args="bonus"
+mvn compile exec:java "-Dexec.args=winrates"
+mvn compile exec:java "-Dexec.args=pruning"
+mvn compile exec:java "-Dexec.args=depth"
+mvn compile exec:java "-Dexec.args=weights"
+mvn compile exec:java "-Dexec.args=bonus"
 ```
 Generated CSV reports are written to `experiments_output/`.
 

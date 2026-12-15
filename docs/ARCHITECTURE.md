@@ -25,11 +25,11 @@ com.quoridor
 2. `rules` depends only on `model`.
 3. `ai.eval` depends on `model` and `rules`.
 4. `ai.advanced` depends on `model`, `rules`, `ai` (`SearchStats`, `TimeBudget`, `AIPlayer`), and `ai.eval`.
-5. `ai` depends on `model`, `rules`, `ai.eval`, and optionally uses `ai.advanced` hooks in `HardAI`.
+5. `ai` depends on `model`, `rules`, `ai.eval`, and uses `ai.advanced` hooks (`MoveOrderer`, `TranspositionTable`, `ZobristHash`, `OpeningBook`) in `HardAI` plus candidate wall filtering (`MoveOrderer`) in `MinimaxAI`.
 6. `experiments` depends on `model`, `rules`, `ai`, `ai.eval`, `ai.advanced`.
 7. `persistence` depends on `model` and `ai.AILevel`.
-8. `controller` depends on `model`, `rules`, `ai`, `persistence`.
-9. `ui` depends ONLY on `controller`, `model`, `rules` (for move preview highlighting via `MoveValidator`), and `ai` (`AILevel`, `SearchStats`). **The UI must never implement game rules or AI search directly.**
+8. `controller` depends on `model`, `rules`, `ai`, `ai.advanced` (`MctsAI`), and `persistence`.
+9. `ui` depends ONLY on `controller`, `model`, `rules` (for move preview highlighting via `MoveValidator`), and `ai` (`AILevel`, `SearchStats`), and delegates live wall-hover legality checks to `GameController.isWallLegalForCurrentHuman(...)`. **The UI must never implement game rules or AI search directly.**
 
 ---
 
@@ -103,13 +103,24 @@ sequenceDiagram
 - Always pass `state.copy()` to `AIPlayer.chooseMove(...)` so background search never mutates the live UI `GameState`.
 - `MainWindow` wraps all `GameEventListener` callbacks in `Platform.runLater(...)` whenever not already on the JavaFX thread.
 - Ignore human board clicks while `aiThinking == true` or `state.isTerminal() == true`.
+- `GameController` increments an internal `sessionId` on every new game, reset, load, or undo/redo so any in-flight AI search from a prior state is silently discarded.
+- `BoardCanvas` wall-hover previews call `GameController.isWallLegalForCurrentHuman(Wall)`, which validates legality on a synchronized `currentState.copy()` only while the AI worker is idle.
+- Undo and Redo controls are disabled while `aiThinking == true`.
 
 ---
 
 ## 4. AI Search Architecture & Bonus Hooks
 
-`HardAI` is designed with toggleable flags so George and Ahmed can test improvements independently:
-- **Plain Alpha-Beta + Iterative Deepening** (`useTranspositionTable = false`, `useMoveOrdering = false`, `useOpeningBook = false`)
-- **Enhanced Hard AI** (`useTranspositionTable = true`, `useMoveOrdering = true`, `useOpeningBook = true`)
+`HardAI` is designed with toggleable flags (`useMoveOrdering`, `useTranspositionTable`, `useOpeningBook`, `diversifyTies`, `useIterativeDeepening`) so George and Ahmed can benchmark each optimization independently:
 
-This enables `BonusAIBenchmark` to measure exact node/depth/win-rate gains over plain Alpha-Beta cleanly.
+### In-Place Make/Unmake & Fast Rules Engine
+- **Make/Unmake Search:** `HardAI` and `MinimaxAI` copy `GameState` once at the root and mutate/restore a single working state using `GameState.applyMove(...)` and `GameState.undoMove(...)` (with `Player.incrementWalls()`) inside `try / finally` blocks.
+- **Primitive Board & Path Helpers:** `Board` provides O(1) edge checks (`canMoveUp`, `canMoveDown`, `canMoveLeft`, `canMoveRight`) and `hasWallConflict(r, c, orientation)`. `PathFinder` reuses a `ThreadLocal` stamp-based BFS scratch buffer and cached `Position` objects (`positionOf(r, c)`), while `MoveValidator` caches `Wall` objects, uses a single-pass shortest-path intersection mask (`cutMask`), and exposes allocation-free 2-player `countLegalPawnMoves(...)`.
+
+### HardAI Search Modes
+- **Fixed-Depth Alpha-Beta (`HardAI.fixedDepthAlphaBeta(...)`):** Disables iterative deepening, move ordering, TT, and opening book so `PruningBenchmark` compares pure Alpha-Beta against `MinimaxAI` at identical depth.
+- **Standard `HardAI`:** Alpha-Beta + Iterative Deepening strictly within `TimeBudget` (default `2000ms`), paired with `MoveOrderer` (active-play wall relevance mask, killer & history heuristics, and opponent shortest-path cut scoring), Aspiration Windows (`±25.0` from depth 4+), Principal Variation Search (PVS), conservative Late Move Reductions (`ply >= 2`, `depth >= 4`, move index `>= 8` on non-killer walls), a `NO_WALLS_DEPTH_CAP = 8` endgame race cap, and forced-win early stopping.
+- **Enhanced Hard AI (`HardAI.withBonusOptimizations()` — used by GUI `AILevel.HARD`):** Adds O(1) incremental 64-bit `ZobristHash` updates, a `2^19`-entry bitmask-indexed `TranspositionTable` (with cycle-safe active-path skipping), and a 6-ply center-race `OpeningBook`.
+
+### Heuristic Evaluation (`HeuristicEvaluator`)
+- Combines shortest-path differential (with diminishing returns above `PATH_LEAD_SOFT_CAP = 6.0` at `0.35x` tail weight so the AI preserves reserve walls when comfortably ahead), wall count differential plus `sqrt` wall reserve, endgame urgency (`18 / (path + 1)`), tight-race endgame tempo (`±5.0` when `minPath <= 4`, preserving `0.0` initial symmetry), pawn mobility, goal progress, and jump opportunity.

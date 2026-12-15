@@ -63,18 +63,22 @@ public class Board {
      * Returns {@code true} if any existing wall conflicts with {@code wall} (overlap or cross).
      */
     public boolean hasWallConflict(Wall wall) {
-        if (!isValidWallCoordinate(wall)) {
+        return wall == null || hasWallConflict(wall.row(), wall.col(), wall.orientation());
+    }
+
+    /**
+     * Primitive overload of {@link #hasWallConflict(Wall)} for tight wall-generation loops.
+     */
+    public boolean hasWallConflict(int r, int c, Orientation orientation) {
+        if (orientation == null || r < 0 || r >= size - 1 || c < 0 || c >= size - 1) {
             return true;
         }
-        int r = wall.row();
-        int c = wall.col();
         // Same anchor slot (duplicate or crossing '+')
         if (horizontalWalls[r][c] || verticalWalls[r][c]) {
             return true;
         }
-        // Each wall occupies 2 adjacent edges, so checking both possible anchors
-        // (left/right for horizontal, above/below for vertical) gives O(1) conflict lookup.
-        if (wall.orientation() == Orientation.HORIZONTAL) {
+        // Each wall occupies 2 adjacent edges, so checking both neighboring anchors gives O(1) lookup.
+        if (orientation == Orientation.HORIZONTAL) {
             if (c - 1 >= 0 && horizontalWalls[r][c - 1]) {
                 return true;
             }
@@ -98,8 +102,6 @@ public class Board {
             throw new IllegalArgumentException("Wall conflicts with existing wall: " + wall);
         }
         placedWalls.add(wall);
-        // Each wall occupies 2 adjacent edges, so checking both possible anchors
-        // (left/right for horizontal, above/below for vertical) gives O(1) conflict lookup.
         if (wall.orientation() == Orientation.HORIZONTAL) {
             horizontalWalls[wall.row()][wall.col()] = true;
         } else {
@@ -114,8 +116,6 @@ public class Board {
         if (wall == null || !placedWalls.remove(wall)) {
             return;
         }
-        // Each wall occupies 2 adjacent edges, so checking both possible anchors
-        // (left/right for horizontal, above/below for vertical) gives O(1) conflict lookup.
         if (wall.orientation() == Orientation.HORIZONTAL) {
             horizontalWalls[wall.row()][wall.col()] = false;
         } else {
@@ -145,6 +145,42 @@ public class Board {
             return (row < size - 1 && verticalWalls[row][minCol])
                     || (row - 1 >= 0 && verticalWalls[row - 1][minCol]);
         }
+    }
+
+    /**
+     * Fast primitive step check from {@code (r, c)} up to {@code (r - 1, c)} for BFS inner loops.
+     */
+    public boolean canMoveUp(int r, int c) {
+        return r > 0
+                && !(c < size - 1 && horizontalWalls[r - 1][c])
+                && !(c > 0 && horizontalWalls[r - 1][c - 1]);
+    }
+
+    /**
+     * Fast primitive step check from {@code (r, c)} down to {@code (r + 1, c)} for BFS inner loops.
+     */
+    public boolean canMoveDown(int r, int c) {
+        return r < size - 1
+                && !(c < size - 1 && horizontalWalls[r][c])
+                && !(c > 0 && horizontalWalls[r][c - 1]);
+    }
+
+    /**
+     * Fast primitive step check from {@code (r, c)} left to {@code (r, c - 1)} for BFS inner loops.
+     */
+    public boolean canMoveLeft(int r, int c) {
+        return c > 0
+                && !(r < size - 1 && verticalWalls[r][c - 1])
+                && !(r > 0 && verticalWalls[r - 1][c - 1]);
+    }
+
+    /**
+     * Fast primitive step check from {@code (r, c)} right to {@code (r, c + 1)} for BFS inner loops.
+     */
+    public boolean canMoveRight(int r, int c) {
+        return c < size - 1
+                && !(r < size - 1 && verticalWalls[r][c])
+                && !(r > 0 && verticalWalls[r - 1][c]);
     }
 
     /**

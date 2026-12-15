@@ -65,6 +65,13 @@ public class Player {
     }
 
     /**
+     * Restores 1 wall during in-place search unmake after removing a tentative wall.
+     */
+    public void incrementWalls() {
+        wallsRemaining++;
+    }
+
+    /**
      * Creates an independent deep copy of this player for AI search snapshots and Undo/Redo.
      */
     public Player copy() {

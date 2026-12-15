@@ -16,16 +16,16 @@
 
 ### Files & Responsibilities
 - `model/Wall.java`: Implement `conflictsWith(Wall other)`.
-- `model/Player.java`: Implement `moveTo(Position)`, `decrementWalls()`, and defensive `copy()`.
+- `model/Player.java`: Implement `moveTo(Position)`, `decrementWalls()`, `incrementWalls()`, and defensive `copy()`.
 - `model/GameConfig.java`: Implement validation (`boardSize >= 5 && boardSize % 2 == 1`, `playerCount == 2 || playerCount == 4`, `wallsPerPlayer >= 0`).
-- `model/Board.java`: Implement wall storage, edge blocking queries (`isBlockedBetween`), bounds checks, and deep `copy()`.
-- `model/GameState.java`: Implement initial player setup (2P & 4P), turn cycling (`applyMove`), terminal detection, and deep `copy()`.
-- `rules/PathFinder.java`: Implement BFS (or A*) shortest-path length and path reconstruction for any `PlayerId` (`P1`–`P4`) and any odd `boardSize`.
+- `model/Board.java`: Implement wall storage, edge blocking queries (`isBlockedBetween`, primitive `canMoveUp/Down/Left/Right`), O(1) conflict checks (`hasWallConflict`), bounds checks, and deep `copy()`.
+- `model/GameState.java`: Implement initial player setup (2P & 4P), turn cycling (`applyMove`, in-place `undoMove`), terminal detection, and deep `copy()`.
+- `rules/PathFinder.java`: Implement reusable scratch-buffer BFS shortest-path length and path reconstruction (`positionOf` cache) for any `PlayerId` (`P1`–`P4`) and any odd `boardSize`.
 - `rules/MoveValidator.java`:
   - Orthogonal pawn movement.
   - Straight jump over adjacent opponent pawn.
-  - Diagonal jump around opponent when straight jump is blocked by a wall or board edge (and handle 4-player multi-pawn adjacency cleanly).
-  - Wall placement validation: remaining walls `> 0`, in-bounds, no overlap/cross, and `PathFinder.allPlayersHavePath(...)` after tentative wall placement.
+  - Diagonal jump around opponent when straight jump is blocked by a wall, board edge, or a third pawn in 4-player mode.
+  - Wall placement validation: remaining walls `> 0`, in-bounds, no overlap/cross, and `PathFinder.allPlayersHavePath(...)` after tentative wall placement (plus masked wall generation `getLegalWallsInMask` and fast `countLegalPawnMoves`).
   - Descriptive invalid-move error messages for the UI.
 
 ### Kirllos Checklist
@@ -46,15 +46,15 @@
 - `ai/GreedyAI.java`: Use `PathFinder.shortestPath(state, me)` to step along the shortest path (fallback to legal pawn move if needed).
 - `ai/eval/HeuristicEvaluator.java`:
   - Terminal scores (`+WIN_SCORE` / `-WIN_SCORE` adjusted by ply).
-  - Shortest-path length difference (`opponentShortestPath - myShortestPath`).
-  - Remaining walls difference (`myWalls - opponentWalls`).
-  - Additional justified features (e.g., mobility / jump opportunity / progress toward goal).
+  - Shortest-path length difference (`opponentShortestPath - myShortestPath`) with diminishing returns above large leads so reserve walls are preserved.
+  - Remaining walls difference plus diminishing `sqrt` wall reserve, endgame urgency, and tight-race endgame tempo.
+  - Mobility, progress toward goal, and jump opportunity features.
   - `explainEvaluation(...)` breakdown string for the report.
-- `ai/MinimaxAI.java`: Fixed-depth Minimax (`depth >= 3`, NO alpha-beta pruning) tracking `nodesVisited` and `timeElapsedMs`.
+- `ai/MinimaxAI.java`: Fixed-depth Minimax (`depth >= 3`, NO alpha-beta pruning) using in-place make/unmake and tracking `nodesVisited` and `timeElapsedMs`.
 - `ai/HardAI.java`:
-  - Minimax + Alpha-Beta Pruning + Iterative Deepening (depth `1, 2, 3, ...`) strictly inside `TimeBudget` (default `2000ms`).
+  - Minimax + Alpha-Beta Pruning + Iterative Deepening (depth `1, 2, 3, ...`) strictly inside `TimeBudget` (default `2000ms`), using make/unmake, Aspiration Windows, PVS, and conservative LMR.
   - Must never return an illegal move (track best completed-depth move; fall back to first legal move if interrupted at depth 1).
-  - Integrate optional hooks for Ahmed's `MoveOrderer`, `TranspositionTable`, and `OpeningBook`.
+  - Integrate optional hooks for Ahmed's `MoveOrderer`, `TranspositionTable`, `ZobristHash`, and `OpeningBook`.
 
 ### George Checklist
 - [ ] Complete `RandomAI` and `GreedyAI`
@@ -71,12 +71,12 @@
 **Owned Tests:** `TranspositionTableTest`, `MoveOrdererTest`, `MctsAITest`, `ExperimentSuiteTest`
 
 ### Files & Responsibilities
-- `ai/advanced/ZobristHash.java`: 64-bit Zobrist hashing for pawn coordinates, placed walls, and active player.
-- `ai/advanced/TranspositionTable.java`: Fixed-size hash table storing `EXACT`, `LOWER_BOUND`, and `UPPER_BOUND` entries + best move for PV ordering.
+- `ai/advanced/ZobristHash.java`: 64-bit Zobrist hashing with full-state computation and O(1) incremental XOR updates for pawn moves and walls.
+- `ai/advanced/TranspositionTable.java`: Fixed-size bitmask-indexed hash table storing `EXACT`, `LOWER_BOUND`, and `UPPER_BOUND` entries + best move for PV ordering (and zero-allocation `probeEntry`).
 - `ai/advanced/MoveOrderer.java`:
-  - Prioritize TT/PV move, then forward pawn moves, then killer moves, then strategic walls near opponent/my shortest paths.
-  - Implement `filterRelevantWalls(...)` to cut branching factor safely.
-- `ai/advanced/OpeningBook.java`: Curated 9×9 opening moves for the first 2–4 plies.
+  - Prioritize TT/PV move, goal steps, killer moves, history heuristic, and walls that cut the opponent's active shortest path.
+  - Implement `buildRelevanceMask(...)`, `generateCandidateMoves(...)`, and `filterRelevantWalls(...)` to cut branching factor safely.
+- `ai/advanced/OpeningBook.java`: Curated 9×9 center-race opening moves for the first 6 plies when no walls have been placed yet.
 - `ai/advanced/MctsAI.java`: Bonus Monte Carlo Tree Search (UCT selection, expansion, guided/random playout, backpropagation within time budget).
 - `experiments/*`:
   - `MatchSimulator`: Run 50+ alternating-side matches (`Easy vs Medium`, `Easy vs Hard`, `Medium vs Hard`, `Hard vs Random >= 90%`, `Hard vs Greedy >= 70%`).
@@ -105,11 +105,11 @@
 - `ui/BoardCanvas.java`:
   - Draw board grid, goal line accents, placed walls, and pawns (2P & 4P distinct colors).
   - Highlight legal pawn moves for the active human player.
-  - Hover preview for walls (green if legal, red if illegal) and click-to-move / click-to-place-wall.
+  - Hover preview for walls (green if legal, red if illegal via `GameController.isWallLegalForCurrentHuman(...)`) and click-to-move / click-to-place-wall.
   - Right-click or `R` key toggles wall orientation (`HORIZONTAL` ↔ `VERTICAL`).
 - `ui/HudPanel.java`: Active turn banner, wall counters for 2P/4P, AI thinking indicator + last `SearchStats` display, status/error message log, Move/Wall toggle, Rotate, Undo, Redo, Save, Load, New Game, Reset buttons.
 - `ui/SetupDialog.java`: Modal dialog for choosing `GameMode`, AI level (`Easy Random`, `Easy Greedy`, `Medium`, `Hard`, `Bonus MCTS`), player count (`2` or `4`), custom board size (`5`, `7`, `9`, `11`), and custom wall count.
-- `ui/MainWindow.java` & `ui/QuoridorApp.java` & `styles/theme.css`: Wire everything to `GameController`, ensure all listener updates run on `Platform.runLater`, polish visual aesthetic.
+- `ui/MainWindow.java`, `ui/QuoridorApp.java`, `Main.java`, & `styles/theme.css`: Wire everything to `GameController`, ensure all listener updates run on `Platform.runLater`, polish visual aesthetic.
 
 ### Andro Checklist
 - [ ] Implement `BoardCoordinateMapper` & pass `BoardCoordinateMapperTest`
@@ -127,8 +127,8 @@
 ### Files & Responsibilities
 - `controller/UndoRedoManager.java`: Maintain `undoStack` and `redoStack` of deep-copied `GameState` snapshots; clear `redoStack` on new move.
 - `controller/GameController.java`:
-  - Validate and apply human moves via `MoveValidator`.
-  - Dispatch AI turns asynchronously via single-thread `ExecutorService` using `state.copy()`.
+  - Validate and apply human moves via `MoveValidator` and provide thread-safe wall-hover checks (`isWallLegalForCurrentHuman(...)`).
+  - Dispatch AI turns asynchronously via single-thread `ExecutorService` using `state.copy()`, with a `sessionId` counter to discard stale results after resets/undos.
   - Handle Undo/Redo cleanly (in HvAI mode, undo both the AI's response and the human's last move so it is the human's turn again).
   - Handle Reset, New Game, Save, Load, and `shutdown()`.
   - Notify all `GameEventListener` observers cleanly.

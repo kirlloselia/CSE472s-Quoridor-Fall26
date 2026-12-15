@@ -1,32 +1,58 @@
 package com.quoridor.rules;
 
-import org.junit.jupiter.api.Disabled;
+import com.quoridor.model.GameConfig;
+import com.quoridor.model.GameMode;
+import com.quoridor.model.GameState;
+import com.quoridor.model.Move;
+import com.quoridor.model.Orientation;
+import com.quoridor.model.PlayerId;
+import com.quoridor.model.Position;
+import com.quoridor.model.Wall;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
 /**
- * Unit tests for Bonus Section 5 features: 4-player mode and custom board sizes / wall counts.
- * <p>
- * Assigned to: <b>Kirllos</b>
+ * Unit tests for Bonus features: 4-player mode and custom board sizes / wall counts.
+ * @author Kirllos
  */
 class FourPlayerAndCustomConfigTest {
 
     @Test
-    @Disabled("TODO(Kirllos): Enable after implementing 4-player GameState and MoveValidator")
     @DisplayName("4-player mode initializes P1..P4 on four edges with 5 walls each and cycles turns")
     void fourPlayerSetupAndTurnOrder() {
-        // TODO(Kirllos):
-        //  1. Create GameConfig.standardFourPlayer(9, 5, Map.of()).
-        //  2. Assert 4 players at (8,4), (0,4), (4,0), (4,8) each with 5 walls.
-        //  3. Apply 4 moves and verify turn cycles P1 -> P2 -> P3 -> P4 -> P1.
+        GameState state = new GameState(GameConfig.standardFourPlayer(9, 5, Map.of()));
+        assertEquals(4, state.getAllPlayers().size());
+        assertEquals(new Position(8, 4), state.getPlayer(PlayerId.P1).getPosition());
+        assertEquals(new Position(0, 4), state.getPlayer(PlayerId.P2).getPosition());
+        assertEquals(new Position(4, 0), state.getPlayer(PlayerId.P3).getPosition());
+        assertEquals(new Position(4, 8), state.getPlayer(PlayerId.P4).getPosition());
+        state.getAllPlayers().forEach(p -> assertEquals(5, p.getWallsRemaining()));
+
+        assertEquals(PlayerId.P1, state.getCurrentPlayer().getId());
+        state.applyMove(Move.pawnMove(new Position(7, 4)));
+        assertEquals(PlayerId.P2, state.getCurrentPlayer().getId());
+        state.applyMove(Move.pawnMove(new Position(1, 4)));
+        assertEquals(PlayerId.P3, state.getCurrentPlayer().getId());
+        state.applyMove(Move.pawnMove(new Position(4, 1)));
+        assertEquals(PlayerId.P4, state.getCurrentPlayer().getId());
+        state.applyMove(Move.pawnMove(new Position(4, 7)));
+        assertEquals(PlayerId.P1, state.getCurrentPlayer().getId());
     }
 
     @Test
-    @Disabled("TODO(Kirllos): Enable after implementing custom board sizes")
     @DisplayName("Custom 5x5 and 7x7 boards compute valid wall bounds and goal lines")
     void customBoardSizes() {
-        // TODO(Kirllos):
-        //  1. Test 5x5 board: valid wall anchors are 0..3; P1 goal is row 0; shortest path = 4.
-        //  2. Test invalid even board size (e.g., 6) throws IllegalArgumentException.
+        GameState state5 = new GameState(new GameConfig(5, 2, 4, GameMode.HUMAN_VS_HUMAN, null));
+        PathFinder pf = new PathFinder();
+        assertEquals(4, pf.shortestPathLength(state5, PlayerId.P1));
+        assertTrue(state5.getBoard().isValidWallCoordinate(new Wall(3, 3, Orientation.HORIZONTAL)));
+        assertFalse(state5.getBoard().isValidWallCoordinate(new Wall(4, 0, Orientation.HORIZONTAL)));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> new GameConfig(6, 2, 10, GameMode.HUMAN_VS_HUMAN, null));
     }
 }

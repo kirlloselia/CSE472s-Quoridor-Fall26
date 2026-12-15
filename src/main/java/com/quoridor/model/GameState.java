@@ -133,6 +133,23 @@ public class GameState {
         return this;
     }
 
+    /**
+     * Reverts the last applied {@link Move} in place so AI search can avoid cloning states at every node.
+     */
+    public void undoMove(Move move, Position previousPosition, PlayerId previousWinner) {
+        Objects.requireNonNull(move, "move must not be null");
+        currentPlayerIndex = (currentPlayerIndex - 1 + players.size()) % players.size();
+        turnCount--;
+        winner = previousWinner;
+        Player prevPlayer = players.get(currentPlayerIndex);
+        if (move.isPawnMove()) {
+            prevPlayer.moveTo(previousPosition);
+        } else {
+            board.removeWall(move.getWall());
+            prevPlayer.incrementWalls();
+        }
+    }
+
     public boolean isTerminal() {
         return winner != null;
     }
