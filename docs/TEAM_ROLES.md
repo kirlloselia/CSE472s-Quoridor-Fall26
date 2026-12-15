@@ -1,0 +1,147 @@
+# Team Roles, Ownership & Implementation TODOs (5 Members)
+
+| Member | Primary Role |
+| :--- | :--- |
+| **Kirllos** | Core Game Engine & Rules Architect |
+| **George** | Core AI Search & Evaluation Engineer |
+| **Ahmed** | Advanced AI Innovations & Experiments Lead |
+| **Andro** | JavaFX GUI & Visual Experience Designer |
+| **Mark** | Controller, Persistence, Undo/Redo & QA Lead |
+
+---
+
+## Kirllos — Core Game Engine & Rules Architect
+**Owned Packages:** `com.quoridor.model`, `com.quoridor.rules`
+**Owned Tests:** `BoardAndStateTest`, `PathFinderTest`, `MoveValidatorTest`, `FourPlayerAndCustomConfigTest`
+
+### Files & Responsibilities
+- `model/Wall.java`: Implement `conflictsWith(Wall other)`.
+- `model/Player.java`: Implement `moveTo(Position)`, `decrementWalls()`, and defensive `copy()`.
+- `model/GameConfig.java`: Implement validation (`boardSize >= 5 && boardSize % 2 == 1`, `playerCount == 2 || playerCount == 4`, `wallsPerPlayer >= 0`).
+- `model/Board.java`: Implement wall storage, edge blocking queries (`isBlockedBetween`), bounds checks, and deep `copy()`.
+- `model/GameState.java`: Implement initial player setup (2P & 4P), turn cycling (`applyMove`), terminal detection, and deep `copy()`.
+- `rules/PathFinder.java`: Implement BFS (or A*) shortest-path length and path reconstruction for any `PlayerId` (`P1`–`P4`) and any odd `boardSize`.
+- `rules/MoveValidator.java`:
+  - Orthogonal pawn movement.
+  - Straight jump over adjacent opponent pawn.
+  - Diagonal jump around opponent when straight jump is blocked by a wall or board edge (and handle 4-player multi-pawn adjacency cleanly).
+  - Wall placement validation: remaining walls `> 0`, in-bounds, no overlap/cross, and `PathFinder.allPlayersHavePath(...)` after tentative wall placement.
+  - Descriptive invalid-move error messages for the UI.
+
+### Kirllos Checklist
+- [ ] Complete `Wall.conflictsWith`, `Player`, `GameConfig`, `Board`, `GameState`
+- [ ] Complete `PathFinder` (BFS shortest path + `allPlayersHavePath`)
+- [ ] Complete `MoveValidator` (including all straight & diagonal jump edge cases)
+- [ ] Support 4-player mode & custom board sizes (`5`, `7`, `9`, `11`)
+- [ ] Enable & pass all JUnit tests in `model/` and `rules/`
+
+---
+
+## George — Core AI Search & Evaluation Engineer
+**Owned Packages:** `com.quoridor.ai`, `com.quoridor.ai.eval`
+**Owned Tests:** `EvaluationFunctionTest`, `EasyAndMediumAITest`, `HardAITest`
+
+### Files & Responsibilities
+- `ai/RandomAI.java`: Select a uniformly random legal move from `MoveValidator.getLegalMoves(state)`.
+- `ai/GreedyAI.java`: Use `PathFinder.shortestPath(state, me)` to step along the shortest path (fallback to legal pawn move if needed).
+- `ai/eval/HeuristicEvaluator.java`:
+  - Terminal scores (`+WIN_SCORE` / `-WIN_SCORE` adjusted by ply).
+  - Shortest-path length difference (`opponentShortestPath - myShortestPath`).
+  - Remaining walls difference (`myWalls - opponentWalls`).
+  - Additional justified features (e.g., mobility / jump opportunity / progress toward goal).
+  - `explainEvaluation(...)` breakdown string for the report.
+- `ai/MinimaxAI.java`: Fixed-depth Minimax (`depth >= 3`, NO alpha-beta pruning) tracking `nodesVisited` and `timeElapsedMs`.
+- `ai/HardAI.java`:
+  - Minimax + Alpha-Beta Pruning + Iterative Deepening (depth `1, 2, 3, ...`) strictly inside `TimeBudget` (default `2000ms`).
+  - Must never return an illegal move (track best completed-depth move; fall back to first legal move if interrupted at depth 1).
+  - Integrate optional hooks for Ahmed's `MoveOrderer`, `TranspositionTable`, and `OpeningBook`.
+
+### George Checklist
+- [ ] Complete `RandomAI` and `GreedyAI`
+- [ ] Design & implement `HeuristicEvaluator` + tune `EvaluationWeights`
+- [ ] Complete `MinimaxAI` (depth ≥ 3)
+- [ ] Complete `HardAI` (Alpha-Beta + Iterative Deepening + 2s `TimeBudget`)
+- [ ] Document evaluation features & weight rationale for the report
+- [ ] Enable & pass all JUnit tests in `ai/`
+
+---
+
+## Ahmed — Advanced AI Innovations & Experiments Lead
+**Owned Packages:** `com.quoridor.ai.advanced`, `com.quoridor.experiments`
+**Owned Tests:** `TranspositionTableTest`, `MoveOrdererTest`, `MctsAITest`, `ExperimentSuiteTest`
+
+### Files & Responsibilities
+- `ai/advanced/ZobristHash.java`: 64-bit Zobrist hashing for pawn coordinates, placed walls, and active player.
+- `ai/advanced/TranspositionTable.java`: Fixed-size hash table storing `EXACT`, `LOWER_BOUND`, and `UPPER_BOUND` entries + best move for PV ordering.
+- `ai/advanced/MoveOrderer.java`:
+  - Prioritize TT/PV move, then forward pawn moves, then killer moves, then strategic walls near opponent/my shortest paths.
+  - Implement `filterRelevantWalls(...)` to cut branching factor safely.
+- `ai/advanced/OpeningBook.java`: Curated 9×9 opening moves for the first 2–4 plies.
+- `ai/advanced/MctsAI.java`: Bonus Monte Carlo Tree Search (UCT selection, expansion, guided/random playout, backpropagation within time budget).
+- `experiments/*`:
+  - `MatchSimulator`: Run 50+ alternating-side matches (`Easy vs Medium`, `Easy vs Hard`, `Medium vs Hard`, `Hard vs Random >= 90%`, `Hard vs Greedy >= 70%`).
+  - `PruningBenchmark`: Compare `MinimaxAI` vs `HardAI` (fixed depth, alpha-beta) nodes searched on ≥ 20 positions.
+  - `DepthBenchmark`: Measure Hard AI average depth reached within 2000ms.
+  - `WeightSensitivityExperiment`: Demonstrate a concrete position where changing a weight changes the AI's move.
+  - `BonusAIBenchmark`: Compare plain Alpha-Beta vs TT + MoveOrderer + OpeningBook and vs MCTS.
+  - `CsvExporter` & `ExperimentRunner`: Export clean CSVs to `experiments_output/`.
+
+### Ahmed Checklist
+- [ ] Complete `ZobristHash` & `TranspositionTable`
+- [ ] Complete `MoveOrderer` & `OpeningBook`
+- [ ] Complete `MctsAI`
+- [ ] Complete all 5 experiment runners & `CsvExporter`
+- [ ] Run full benchmarks, generate CSVs & charts for the report
+- [ ] Enable & pass all JUnit tests in `ai/advanced/` and `experiments/`
+
+---
+
+## Andro — JavaFX GUI & Visual Experience Designer
+**Owned Packages:** `com.quoridor.ui`, `src/main/resources/styles/theme.css`
+**Owned Tests:** `BoardCoordinateMapperTest`
+
+### Files & Responsibilities
+- `ui/BoardCoordinateMapper.java`: Pure geometric mapping between pixel coordinates and board squares / wall slots (works for any odd `boardSize` `5, 7, 9, 11`).
+- `ui/BoardCanvas.java`:
+  - Draw board grid, goal line accents, placed walls, and pawns (2P & 4P distinct colors).
+  - Highlight legal pawn moves for the active human player.
+  - Hover preview for walls (green if legal, red if illegal) and click-to-move / click-to-place-wall.
+  - Right-click or `R` key toggles wall orientation (`HORIZONTAL` ↔ `VERTICAL`).
+- `ui/HudPanel.java`: Active turn banner, wall counters for 2P/4P, AI thinking indicator + last `SearchStats` display, status/error message log, Move/Wall toggle, Rotate, Undo, Redo, Save, Load, New Game, Reset buttons.
+- `ui/SetupDialog.java`: Modal dialog for choosing `GameMode`, AI level (`Easy Random`, `Easy Greedy`, `Medium`, `Hard`, `Bonus MCTS`), player count (`2` or `4`), custom board size (`5`, `7`, `9`, `11`), and custom wall count.
+- `ui/MainWindow.java` & `ui/QuoridorApp.java` & `styles/theme.css`: Wire everything to `GameController`, ensure all listener updates run on `Platform.runLater`, polish visual aesthetic.
+
+### Andro Checklist
+- [ ] Implement `BoardCoordinateMapper` & pass `BoardCoordinateMapperTest`
+- [ ] Implement `BoardCanvas` rendering, move highlighting, and wall hover previews
+- [ ] Implement `HudPanel` & `SetupDialog` (including custom board size / wall count / 4P)
+- [ ] Wire `MainWindow` + keyboard shortcuts + `theme.css`
+- [ ] Capture clean UI screenshots for `README.md` and the Report
+
+---
+
+## Mark — Controller, Persistence, Undo/Redo & QA Lead
+**Owned Packages:** `com.quoridor.controller`, `com.quoridor.persistence`
+**Owned Tests:** `UndoRedoManagerTest`, `GameControllerTest`, `SaveLoadTest`
+
+### Files & Responsibilities
+- `controller/UndoRedoManager.java`: Maintain `undoStack` and `redoStack` of deep-copied `GameState` snapshots; clear `redoStack` on new move.
+- `controller/GameController.java`:
+  - Validate and apply human moves via `MoveValidator`.
+  - Dispatch AI turns asynchronously via single-thread `ExecutorService` using `state.copy()`.
+  - Handle Undo/Redo cleanly (in HvAI mode, undo both the AI's response and the human's last move so it is the human's turn again).
+  - Handle Reset, New Game, Save, Load, and `shutdown()`.
+  - Notify all `GameEventListener` observers cleanly.
+- `persistence/GameSerializer.java` & `persistence/SaveLoadManager.java`: Serialize/deserialize `SaveData` to JSON files using `Gson` with schema validation and clear error handling.
+- **QA, Docs & Demo Coordination:**
+  - Verify end-to-end integration between UI, Controller, Rules, and AI.
+  - Coordinate final `README.md`, 6–10 page PDF report, and 3–5 minute demo video.
+
+### Mark Checklist
+- [ ] Implement `UndoRedoManager` & pass `UndoRedoManagerTest`
+- [ ] Implement `GameSerializer` & `SaveLoadManager` & pass `SaveLoadTest`
+- [ ] Implement `GameController` (sync + async AI execution) & pass `GameControllerTest`
+- [ ] Perform full integration QA across 2P, 4P, custom sizes, Save/Load, Undo/Redo
+- [ ] Coordinate Demo Video recording & final Report PDF assembly
+
+---
