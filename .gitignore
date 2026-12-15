@@ -43,6 +43,4 @@ desktop.ini
 
 # Runtime outputs & local saves (keep directory placeholder)
 saves/*.json
-experiments_output/*.csv
-experiments_output/*.png
 !experiments_output/.gitkeep
