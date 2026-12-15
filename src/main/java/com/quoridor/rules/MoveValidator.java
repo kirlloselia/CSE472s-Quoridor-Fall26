@@ -113,14 +113,20 @@ public class MoveValidator {
                 addUnique(legal, PathFinder.positionOf(jr, jc));
             } else {
                 // Straight jump blocked by wall, board edge, or a third pawn -> diagonal jumps
-                int[] perpDirs = (dr != 0) ? new int[]{2, 3} : new int[]{0, 1};
-                for (int pd : perpDirs) {
-                    if (canStep(board, ar, ac, pd)) {
-                        int dRow = ar + D_ROW[pd];
-                        int dCol = ac + D_COL[pd];
-                        if (!isCellOccupied(state, dRow, dCol)) {
-                            addUnique(legal, PathFinder.positionOf(dRow, dCol));
-                        }
+                int p1 = (d < 2) ? 2 : 0;
+                int p2 = (d < 2) ? 3 : 1;
+                if (canStep(board, ar, ac, p1)) {
+                    int dRow = ar + D_ROW[p1];
+                    int dCol = ac + D_COL[p1];
+                    if (!isCellOccupied(state, dRow, dCol)) {
+                        addUnique(legal, PathFinder.positionOf(dRow, dCol));
+                    }
+                }
+                if (canStep(board, ar, ac, p2)) {
+                    int dRow = ar + D_ROW[p2];
+                    int dCol = ac + D_COL[p2];
+                    if (!isCellOccupied(state, dRow, dCol)) {
+                        addUnique(legal, PathFinder.positionOf(dRow, dCol));
                     }
                 }
             }
@@ -129,12 +135,12 @@ public class MoveValidator {
     }
 
     /**
-     * Counts legal pawn destinations for {@code playerId} without allocating lists in 2-player games.
+     * Counts legal pawn destinations for {@code playerId} without allocating lists.
      */
     public int countLegalPawnMoves(GameState state, PlayerId playerId) {
         List<Player> players = state.getAllPlayers();
         if (players.size() > 2) {
-            return getLegalPawnMoves(state, playerId).size();
+            return countFourPlayerPawnMoves(state, playerId);
         }
         Board board = state.getBoard();
         Position me = state.getPlayer(playerId).getPosition();
@@ -166,6 +172,72 @@ public class MoveValidator {
                 }
                 if (canStep(board, ar, ac, p2)) {
                     count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    private int countFourPlayerPawnMoves(GameState state, PlayerId playerId) {
+        Board board = state.getBoard();
+        int size = board.getSize();
+        if (size > 11) {
+            return getLegalPawnMoves(state, playerId).size();
+        }
+        Position current = state.getPlayer(playerId).getPosition();
+        int r = current.row();
+        int c = current.col();
+        long seenLo = 0L;
+        long seenHi = 0L;
+        int count = 0;
+
+        for (int d = 0; d < 4; d++) {
+            if (!canStep(board, r, c, d)) {
+                continue;
+            }
+            int dr = D_ROW[d];
+            int dc = D_COL[d];
+            int ar = r + dr;
+            int ac = c + dc;
+            if (!isCellOccupied(state, ar, ac)) {
+                int idx = ar * size + ac;
+                long bit = 1L << (idx & 63);
+                if (idx < 64) {
+                    if ((seenLo & bit) == 0L) { seenLo |= bit; count++; }
+                } else {
+                    if ((seenHi & bit) == 0L) { seenHi |= bit; count++; }
+                }
+                continue;
+            }
+
+            int jr = ar + dr;
+            int jc = ac + dc;
+            if (canStep(board, ar, ac, d) && !isCellOccupied(state, jr, jc)) {
+                int idx = jr * size + jc;
+                long bit = 1L << (idx & 63);
+                if (idx < 64) {
+                    if ((seenLo & bit) == 0L) { seenLo |= bit; count++; }
+                } else {
+                    if ((seenHi & bit) == 0L) { seenHi |= bit; count++; }
+                }
+            } else {
+                int p1 = (d < 2) ? 2 : 0;
+                int p2 = (d < 2) ? 3 : 1;
+                for (int pd = 0; pd < 2; pd++) {
+                    int pDir = (pd == 0) ? p1 : p2;
+                    if (canStep(board, ar, ac, pDir)) {
+                        int dRow = ar + D_ROW[pDir];
+                        int dCol = ac + D_COL[pDir];
+                        if (!isCellOccupied(state, dRow, dCol)) {
+                            int idx = dRow * size + dCol;
+                            long bit = 1L << (idx & 63);
+                            if (idx < 64) {
+                                if ((seenLo & bit) == 0L) { seenLo |= bit; count++; }
+                            } else {
+                                if ((seenHi & bit) == 0L) { seenHi |= bit; count++; }
+                            }
+                        }
+                    }
                 }
             }
         }

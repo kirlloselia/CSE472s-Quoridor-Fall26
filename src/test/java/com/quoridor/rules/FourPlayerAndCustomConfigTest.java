@@ -1,5 +1,6 @@
 package com.quoridor.rules;
 
+import com.quoridor.ai.AILevel;
 import com.quoridor.model.GameConfig;
 import com.quoridor.model.GameMode;
 import com.quoridor.model.GameState;
@@ -8,6 +9,7 @@ import com.quoridor.model.Orientation;
 import com.quoridor.model.PlayerId;
 import com.quoridor.model.Position;
 import com.quoridor.model.Wall;
+import com.quoridor.persistence.GameSerializer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,5 +56,22 @@ class FourPlayerAndCustomConfigTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> new GameConfig(6, 2, 10, GameMode.HUMAN_VS_HUMAN, null));
+    }
+
+    @Test
+    @DisplayName("Configurable starting player index works in 4-player mode and survives JSON round-trip")
+    void configurableStartingPlayerIndexRoundTrip() {
+        Map<PlayerId, AILevel> levels = Map.of(
+                PlayerId.P2, AILevel.EASY_GREEDY,
+                PlayerId.P3, AILevel.EASY_GREEDY,
+                PlayerId.P4, AILevel.EASY_GREEDY);
+        GameConfig config = GameConfig.standardFourPlayer(9, 5, levels, 1);
+        GameState state = new GameState(config);
+        assertEquals(PlayerId.P2, state.getCurrentPlayer().getId());
+
+        GameSerializer serializer = new GameSerializer();
+        GameState restored = serializer.fromJson(serializer.toJson(state));
+        assertEquals(1, restored.getConfig().getStartingPlayerIndex());
+        assertEquals(PlayerId.P2, restored.getCurrentPlayer().getId());
     }
 }

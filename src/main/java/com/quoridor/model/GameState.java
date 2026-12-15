@@ -25,7 +25,7 @@ public class GameState {
         this.config = Objects.requireNonNull(config, "config must not be null");
         this.board = new Board(config.getBoardSize());
         this.players = new ArrayList<>(config.getPlayerCount());
-        this.currentPlayerIndex = 0;
+        this.currentPlayerIndex = config.getStartingPlayerIndex();
         this.turnCount = 0;
         this.winner = null;
         initializePlayers(config);

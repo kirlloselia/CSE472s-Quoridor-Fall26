@@ -23,6 +23,7 @@ public final class GameConfig {
     private final int wallsPerPlayer;
     private final GameMode gameMode;
     private final Map<PlayerId, AILevel> aiLevels;
+    private final int startingPlayerIndex;
 
     public GameConfig(
             int boardSize,
@@ -30,6 +31,16 @@ public final class GameConfig {
             int wallsPerPlayer,
             GameMode gameMode,
             Map<PlayerId, AILevel> aiLevels) {
+        this(boardSize, playerCount, wallsPerPlayer, gameMode, aiLevels, 0);
+    }
+
+    public GameConfig(
+            int boardSize,
+            int playerCount,
+            int wallsPerPlayer,
+            GameMode gameMode,
+            Map<PlayerId, AILevel> aiLevels,
+            int startingPlayerIndex) {
         if (boardSize < 5 || boardSize % 2 == 0) {
             throw new IllegalArgumentException("boardSize must be an odd integer >= 5, got: " + boardSize);
         }
@@ -38,6 +49,10 @@ public final class GameConfig {
         }
         if (wallsPerPlayer < 0) {
             throw new IllegalArgumentException("wallsPerPlayer must be >= 0, got: " + wallsPerPlayer);
+        }
+        if (startingPlayerIndex < 0 || startingPlayerIndex >= playerCount) {
+            throw new IllegalArgumentException(
+                    "startingPlayerIndex must be in [0, " + (playerCount - 1) + "], got: " + startingPlayerIndex);
         }
         this.gameMode = Objects.requireNonNull(gameMode, "gameMode must not be null");
         Map<PlayerId, AILevel> tempLevels = new EnumMap<>(PlayerId.class);
@@ -52,12 +67,20 @@ public final class GameConfig {
         this.playerCount = playerCount;
         this.wallsPerPlayer = wallsPerPlayer;
         this.aiLevels = copiedLevels;
+        this.startingPlayerIndex = startingPlayerIndex;
     }
 
     /**
-     * Factory for standard 9x9, 2-player, 10-wall configuration.
+     * Factory for standard 9x9, 2-player, 10-wall configuration (P1 moves first).
      */
     public static GameConfig standardTwoPlayer(GameMode mode, AILevel p2AiLevel) {
+        return standardTwoPlayer(mode, p2AiLevel, 0);
+    }
+
+    /**
+     * Factory for standard 9x9, 2-player, 10-wall configuration with configurable first mover.
+     */
+    public static GameConfig standardTwoPlayer(GameMode mode, AILevel p2AiLevel, int startingPlayerIndex) {
         Map<PlayerId, AILevel> levels = new EnumMap<>(PlayerId.class);
         if (mode == GameMode.HUMAN_VS_AI && p2AiLevel != null) {
             levels.put(PlayerId.P2, p2AiLevel);
@@ -65,14 +88,25 @@ public final class GameConfig {
             levels.put(PlayerId.P1, p2AiLevel);
             levels.put(PlayerId.P2, p2AiLevel);
         }
-        return new GameConfig(DEFAULT_BOARD_SIZE, 2, DEFAULT_TWO_PLAYER_WALLS, mode, levels);
+        return new GameConfig(DEFAULT_BOARD_SIZE, 2, DEFAULT_TWO_PLAYER_WALLS, mode, levels, startingPlayerIndex);
     }
 
     /**
-     * Factory for bonus 4-player configuration (default 5 walls per player).
+     * Factory for bonus 4-player configuration (P1 moves first).
      */
     public static GameConfig standardFourPlayer(int boardSize, int wallsPerPlayer, Map<PlayerId, AILevel> aiLevels) {
-        return new GameConfig(boardSize, 4, wallsPerPlayer, GameMode.FOUR_PLAYER, aiLevels);
+        return standardFourPlayer(boardSize, wallsPerPlayer, aiLevels, 0);
+    }
+
+    /**
+     * Factory for bonus 4-player configuration with configurable starting player index.
+     */
+    public static GameConfig standardFourPlayer(
+            int boardSize,
+            int wallsPerPlayer,
+            Map<PlayerId, AILevel> aiLevels,
+            int startingPlayerIndex) {
+        return new GameConfig(boardSize, 4, wallsPerPlayer, GameMode.FOUR_PLAYER, aiLevels, startingPlayerIndex);
     }
 
     public int getBoardSize() {
@@ -93,5 +127,9 @@ public final class GameConfig {
 
     public Map<PlayerId, AILevel> getAiLevels() {
         return aiLevels;
+    }
+
+    public int getStartingPlayerIndex() {
+        return startingPlayerIndex;
     }
 }
