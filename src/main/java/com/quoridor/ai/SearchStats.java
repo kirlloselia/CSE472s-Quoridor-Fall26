@@ -2,7 +2,9 @@ package com.quoridor.ai;
 
 /**
  * Immutable telemetry snapshot for a single AI move search.
- * Used by {@code HudPanel} and {@code experiments} (Section 3.5).
+ * Used by {@code HudPanel} and the experiment runner.
+ *
+ * @author George
  */
 public record SearchStats(
         long nodesVisited,

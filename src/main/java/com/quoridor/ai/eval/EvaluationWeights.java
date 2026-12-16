@@ -2,9 +2,9 @@ package com.quoridor.ai.eval;
 
 /**
  * Tunable weights for {@link HeuristicEvaluator}.
- * Kept immutable so Section 3.4 weight-sensitivity experiments can swap presets cleanly.
- * <p>
- * Assigned to: <b>George</b>
+ * Kept immutable so weight-sensitivity experiments can swap presets cleanly.
+ *
+ * @author George
  */
 public record EvaluationWeights(
         double pathDiffWeight,
@@ -14,10 +14,11 @@ public record EvaluationWeights(
         double jumpBonusWeight) {
 
     /**
-     * Baseline weights (George should tune and justify final values in Report Section 3.4).
+     * Tuned baseline weights that balance path tempo with wall conservation
+     * so the AI advances steadily instead of spending all walls in the opening.
      */
     public static EvaluationWeights defaults() {
-        return new EvaluationWeights(10.0, 2.5, 0.5, 1.0, 1.5);
+        return new EvaluationWeights(10.0, 6.0, 0.5, 2.0, 2.0);
     }
 
     public EvaluationWeights withPathDiffWeight(double newWeight) {

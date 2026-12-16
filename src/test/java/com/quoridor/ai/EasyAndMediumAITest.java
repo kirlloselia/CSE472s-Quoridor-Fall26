@@ -1,37 +1,55 @@
 package com.quoridor.ai;
 
-import org.junit.jupiter.api.Disabled;
+import com.quoridor.model.GameConfig;
+import com.quoridor.model.GameMode;
+import com.quoridor.model.GameState;
+import com.quoridor.model.Move;
+import com.quoridor.model.PlayerId;
+import com.quoridor.model.Position;
+import com.quoridor.rules.MoveValidator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 /**
  * Unit tests for Easy ({@link RandomAI}, {@link GreedyAI}) and Medium ({@link MinimaxAI}) agents.
- * <p>
- * Assigned to: <b>George</b>
+ * @author George
  */
 class EasyAndMediumAITest {
 
+    private final MoveValidator validator = new MoveValidator();
+
     @Test
-    @Disabled("TODO(George): Enable after implementing RandomAI")
     @DisplayName("RandomAI returns a legal move on standard board")
     void randomAiReturnsLegalMove() {
-        // TODO(George): Assert moveValidator.isValidMove(state, randomAI.chooseMove(state.copy())).
+        GameState state = new GameState(GameConfig.standardTwoPlayer(GameMode.AI_VS_AI, null));
+        RandomAI ai = new RandomAI(42L);
+        Move move = ai.chooseMove(state.copy());
+        assertTrue(validator.isValidMove(state, move));
+        assertEquals(1L, ai.getLastSearchStats().nodesVisited());
     }
 
     @Test
-    @Disabled("TODO(George): Enable after implementing GreedyAI")
     @DisplayName("GreedyAI steps along shortest path toward goal")
     void greedyAiFollowsShortestPath() {
-        // TODO(George): On initial 9x9 state, assert GreedyAI for P1 moves from (8,4) to (7,4).
+        GameState state = new GameState(GameConfig.standardTwoPlayer(GameMode.AI_VS_AI, null));
+        GreedyAI ai = new GreedyAI();
+        Move move = ai.chooseMove(state.copy());
+        assertEquals(Move.pawnMove(new Position(7, 4)), move);
     }
 
     @Test
-    @Disabled("TODO(George): Enable after implementing MinimaxAI")
     @DisplayName("MinimaxAI (depth >= 3) takes immediate winning move and reports nodesVisited > 0")
     void minimaxTakesImmediateWin() {
-        // TODO(George):
-        //  1. Place P1 at (1,4) (1 step from row 0) and P2 at (4,4).
-        //  2. Run MinimaxAI(3) for P1; assert chosen move is Move.pawnMove(new Position(0,4)).
-        //  3. Assert ai.getLastSearchStats().nodesVisited() > 0.
+        GameState state = new GameState(GameConfig.standardTwoPlayer(GameMode.AI_VS_AI, null));
+        state.getPlayer(PlayerId.P1).moveTo(new Position(1, 4));
+        state.getPlayer(PlayerId.P2).moveTo(new Position(4, 4));
+
+        MinimaxAI ai = new MinimaxAI();
+        assertTrue(ai.getMaxDepth() >= 3);
+        Move move = ai.chooseMove(state.copy());
+        assertEquals(Move.pawnMove(new Position(0, 4)), move);
+        assertTrue(ai.getLastSearchStats().nodesVisited() > 0);
     }
 }

@@ -4,7 +4,9 @@ import com.quoridor.model.GameState;
 import com.quoridor.model.PlayerId;
 
 /**
- * Heuristic board evaluation contract for search-based AI agents (Section 3.4).
+ * Heuristic board evaluation contract for search-based AI agents.
+ *
+ * @author George
  */
 public interface EvaluationFunction {
 

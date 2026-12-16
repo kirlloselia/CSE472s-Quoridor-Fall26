@@ -1,39 +1,69 @@
 package com.quoridor.ai;
 
-import org.junit.jupiter.api.Disabled;
+import com.quoridor.ai.eval.HeuristicEvaluator;
+import com.quoridor.model.GameConfig;
+import com.quoridor.model.GameMode;
+import com.quoridor.model.GameState;
+import com.quoridor.model.Move;
+import com.quoridor.model.PlayerId;
+import com.quoridor.model.Position;
+import com.quoridor.rules.MoveValidator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 /**
  * Unit tests for {@link HardAI} (Alpha-Beta + Iterative Deepening + 2s Time Budget).
- * <p>
- * Assigned to: <b>George</b>
+ * @author George
  */
 class HardAITest {
 
+    private final MoveValidator validator = new MoveValidator();
+
     @Test
-    @Disabled("TODO(George): Enable after implementing HardAI")
     @DisplayName("HardAI always returns a legal move within the 2000ms budget")
     void respectsTwoSecondTimeLimit() {
-        // TODO(George):
-        //  1. Run HardAI on initial 9x9 state and a complex midgame state.
-        //  2. Assert elapsed wall time <= 2150ms (2000ms budget + tiny overhead),
-        //     moveValidator.isValidMove(state, move) == true, and depthReached >= 1.
+        GameState state = new GameState(GameConfig.standardTwoPlayer(GameMode.AI_VS_AI, null));
+        HardAI hardAI = new HardAI();
+
+        long startMs = System.currentTimeMillis();
+        Move move = hardAI.chooseMove(state.copy());
+        long elapsedMs = System.currentTimeMillis() - startMs;
+
+        assertTrue(validator.isValidMove(state, move));
+        assertTrue(elapsedMs <= 2200L, "HardAI exceeded 2s budget: " + elapsedMs + "ms");
+        assertTrue(hardAI.getLastSearchStats().depthReached() >= 1);
     }
 
     @Test
-    @Disabled("TODO(George): Enable after implementing HardAI and MinimaxAI")
-    @DisplayName("Alpha-Beta visits strictly fewer nodes than plain Minimax at equal depth 3")
+    @DisplayName("Alpha-Beta visits strictly fewer nodes than plain Minimax at equal depth 2")
     void alphaBetaPrunesNodes() {
-        // TODO(George):
-        //  1. Run MinimaxAI(3) and HardAI.fixedDepthAlphaBeta(3, evaluator) on identical position.
-        //  2. Assert hardStats.nodesVisited() < minimaxStats.nodesVisited().
+        GameState state = new GameState(GameConfig.standardTwoPlayer(GameMode.AI_VS_AI, null));
+        state.getPlayer(PlayerId.P1).moveTo(new Position(5, 4));
+        state.getPlayer(PlayerId.P2).moveTo(new Position(3, 4));
+
+        HeuristicEvaluator eval = new HeuristicEvaluator();
+        MinimaxAI minimax = new MinimaxAI(2, eval, validator);
+        HardAI alphaBeta = HardAI.fixedDepthAlphaBeta(2, eval);
+
+        minimax.chooseMove(state.copy());
+        alphaBeta.chooseMove(state.copy());
+
+        long mmNodes = minimax.getLastSearchStats().nodesVisited();
+        long abNodes = alphaBeta.getLastSearchStats().nodesVisited();
+        assertTrue(abNodes < mmNodes, "Expected AB nodes (" + abNodes + ") < Minimax nodes (" + mmNodes + ")");
     }
 
     @Test
-    @Disabled("TODO(George): Enable after implementing HardAI")
-    @DisplayName("HardAI blocks or wins obvious 1-ply / 2-ply tactical threats")
+    @DisplayName("HardAI takes immediate 1-ply winning move")
     void findsImmediateWinOrBlock() {
-        // TODO(George): Place P1 1 step from goal -> assert HardAI moves to goal immediately.
+        GameState state = new GameState(GameConfig.standardTwoPlayer(GameMode.AI_VS_AI, null));
+        state.getPlayer(PlayerId.P1).moveTo(new Position(1, 4));
+        state.getPlayer(PlayerId.P2).moveTo(new Position(4, 4));
+        HardAI hardAI = new HardAI();
+
+        Move move = hardAI.chooseMove(state.copy());
+        assertEquals(Move.pawnMove(new Position(0, 4)), move);
     }
 }

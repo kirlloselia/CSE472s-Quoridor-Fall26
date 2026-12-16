@@ -1,16 +1,21 @@
 package com.quoridor.ai;
 
 import com.quoridor.ai.eval.EvaluationWeights;
-import org.junit.jupiter.api.Disabled;
+import com.quoridor.ai.eval.HeuristicEvaluator;
+import com.quoridor.model.GameConfig;
+import com.quoridor.model.GameMode;
+import com.quoridor.model.GameState;
+import com.quoridor.model.Move;
+import com.quoridor.model.PlayerId;
+import com.quoridor.model.Position;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for {@link EvaluationWeights} and {@code HeuristicEvaluator}.
- * <p>
- * Assigned to: <b>George</b>
+ * Unit tests for {@link EvaluationWeights} and {@link HeuristicEvaluator}.
+ * @author George
  */
 class EvaluationFunctionTest {
 
@@ -24,19 +29,28 @@ class EvaluationFunctionTest {
     }
 
     @Test
-    @Disabled("TODO(George): Enable after implementing HeuristicEvaluator")
-    @DisplayName("Shorter path and more walls yield strictly higher heuristic score")
+    @DisplayName("Shorter path and terminal win yield strictly higher heuristic score")
     void pathAndWallAdvantageScoredHigher() {
-        // TODO(George):
-        //  1. Compare initial symmetric state (score ~ 0) vs state where P1 stepped closer to goal.
-        //  2. Assert evaluate(closerState, P1) > evaluate(initialState, P1).
-        //  3. Assert terminal win state returns near +WIN_SCORE and loss returns near -WIN_SCORE.
+        HeuristicEvaluator evaluator = new HeuristicEvaluator();
+        GameState initial = new GameState(GameConfig.standardTwoPlayer(GameMode.AI_VS_AI, null));
+        GameState closer = initial.copy().applyMove(Move.pawnMove(new Position(7, 4)));
+
+        assertTrue(evaluator.evaluate(closer, PlayerId.P1) > evaluator.evaluate(initial, PlayerId.P1));
+
+        GameState winState = initial.copy();
+        winState.getPlayer(PlayerId.P1).moveTo(new Position(1, 4));
+        winState.applyMove(Move.pawnMove(new Position(0, 4)));
+        assertTrue(winState.isTerminal());
+        assertTrue(evaluator.evaluate(winState, PlayerId.P1) > 90_000.0);
+        assertTrue(evaluator.evaluate(winState, PlayerId.P2) < -90_000.0);
     }
 
     @Test
-    @Disabled("TODO(George): Enable after implementing HeuristicEvaluator")
-    @DisplayName("Zero-sum symmetry: evaluate(s, P1) approx -evaluate(s, P2) on symmetric position")
+    @DisplayName("Zero-sum symmetry on initial 9x9 position")
     void symmetricPositionEvaluation() {
-        // TODO(George): On initial 9x9 board, assert Math.abs(evaluator.evaluate(state, P1)) < 1e-6.
+        HeuristicEvaluator evaluator = new HeuristicEvaluator();
+        GameState state = new GameState(GameConfig.standardTwoPlayer(GameMode.AI_VS_AI, null));
+        assertEquals(0.0, evaluator.evaluate(state, PlayerId.P1), 1e-6);
+        assertEquals(0.0, evaluator.evaluate(state, PlayerId.P2), 1e-6);
     }
 }

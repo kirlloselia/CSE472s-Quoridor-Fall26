@@ -5,6 +5,7 @@ import com.quoridor.model.Move;
 
 /**
  * Common contract for all computer players (Easy, Medium, Hard, and Bonus MCTS).
+ * @author George
  */
 public interface AIPlayer {
 

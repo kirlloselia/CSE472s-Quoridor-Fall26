@@ -1,7 +1,9 @@
 package com.quoridor.ai;
 
 /**
- * Deadline timer enforcing the Hard AI's 2-second per-move time limit (Section 3.3).
+ * Deadline timer enforcing the Hard AI's 2-second per-move time limit.
+ *
+ * @author George
  */
 public final class TimeBudget {
 

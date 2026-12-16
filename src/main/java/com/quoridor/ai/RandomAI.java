@@ -4,13 +4,13 @@ import com.quoridor.model.GameState;
 import com.quoridor.model.Move;
 import com.quoridor.rules.MoveValidator;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 
 /**
- * Easy AI (Option 1): selects a uniform random legal move (Section 3.3).
- * <p>
- * Assigned to: <b>George</b>
+ * Easy AI (Option 1): selects a uniform random legal move.
+ * @author George
  */
 public class RandomAI implements AIPlayer {
 
@@ -33,12 +33,15 @@ public class RandomAI implements AIPlayer {
 
     @Override
     public Move chooseMove(GameState state) {
-        // TODO(George):
-        //  1. Record start time.
-        //  2. Fetch legalMoves = moveValidator.getLegalMoves(state).
-        //  3. Throw IllegalStateException if legalMoves is empty.
-        //  4. Pick random move, update lastStats (nodesVisited = 1, depth = 0, elapsedMs), and return move.
-        throw new UnsupportedOperationException("TODO(George): Implement RandomAI.chooseMove");
+        long start = System.nanoTime();
+        List<Move> legalMoves = moveValidator.getLegalMoves(state);
+        if (legalMoves.isEmpty()) {
+            throw new IllegalStateException("No legal moves available for " + state.getCurrentPlayer().getId());
+        }
+        Move chosen = legalMoves.get(random.nextInt(legalMoves.size()));
+        long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
+        lastStats = SearchStats.simple(1L, 0, elapsedMs);
+        return chosen;
     }
 
     @Override

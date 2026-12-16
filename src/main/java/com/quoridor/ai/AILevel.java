@@ -1,7 +1,9 @@
 package com.quoridor.ai;
 
 /**
- * Supported AI difficulty levels (Core Section 3.3 + Bonus MCTS).
+ * Supported AI difficulty levels (Easy, Medium, Hard, and Bonus MCTS).
+ *
+ * @author George
  */
 public enum AILevel {
     EASY_RANDOM("Easy (Random)"),
