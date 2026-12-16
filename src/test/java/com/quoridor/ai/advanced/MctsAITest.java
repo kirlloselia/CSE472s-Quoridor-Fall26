@@ -1,27 +1,46 @@
 package com.quoridor.ai.advanced;
 
-import org.junit.jupiter.api.Disabled;
+import com.quoridor.ai.eval.HeuristicEvaluator;
+import com.quoridor.model.GameConfig;
+import com.quoridor.model.GameMode;
+import com.quoridor.model.GameState;
+import com.quoridor.model.Move;
+import com.quoridor.model.PlayerId;
+import com.quoridor.model.Position;
+import com.quoridor.rules.MoveValidator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 /**
  * Unit tests for Bonus {@link MctsAI}.
- * <p>
- * Assigned to: <b>Ahmed</b>
+ * @author Ahmed
  */
 class MctsAITest {
 
+    private final MoveValidator validator = new MoveValidator();
+
     @Test
-    @Disabled("TODO(Ahmed): Enable after implementing MctsAI")
     @DisplayName("MctsAI returns a legal move within time budget")
     void returnsLegalMoveWithinBudget() {
-        // TODO(Ahmed): Run MctsAI with 500ms budget -> assert legal move and nodesVisited > 0.
+        GameState state = new GameState(GameConfig.standardTwoPlayer(GameMode.AI_VS_AI, null));
+        MctsAI mcts = new MctsAI(300L, MctsAI.DEFAULT_EXPLORATION_C, validator, new HeuristicEvaluator());
+
+        Move move = mcts.chooseMove(state.copy());
+        assertTrue(validator.isValidMove(state, move));
+        assertTrue(mcts.getLastSearchStats().nodesVisited() > 0);
     }
 
     @Test
-    @Disabled("TODO(Ahmed): Enable after implementing MctsAI")
     @DisplayName("MctsAI selects immediate winning move")
     void takesWinningMove() {
-        // TODO(Ahmed): Place P1 1 step from row 0 -> assert MctsAI moves to row 0.
+        GameState state = new GameState(GameConfig.standardTwoPlayer(GameMode.AI_VS_AI, null));
+        state.getPlayer(PlayerId.P1).moveTo(new Position(1, 4));
+        state.getPlayer(PlayerId.P2).moveTo(new Position(4, 4));
+        MctsAI mcts = new MctsAI(300L, MctsAI.DEFAULT_EXPLORATION_C, validator, new HeuristicEvaluator());
+
+        Move move = mcts.chooseMove(state.copy());
+        assertEquals(Move.pawnMove(new Position(0, 4)), move);
     }
 }
