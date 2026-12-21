@@ -170,7 +170,6 @@ Full member checklists, deliverables, and ownership details are in [docs/TEAM_RO
 
 - [Architecture & Coordinate Specification](docs/ARCHITECTURE.md)
 - [Team Roles, Ownership & TODOs](docs/TEAM_ROLES.md)
-- [Course Project Specification PDF](CSE472s_Quoridor_Project_Fall2026.pdf)
 
 ---
 
