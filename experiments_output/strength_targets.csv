@@ -1,0 +1,3 @@
+Target_Matchup,Target_WinRate,Actual_WinRate,Hard_MaxMoveMs,Status
+Hard vs Random (50 games),90.0%,100.0%,1890,PASS
+Hard vs Greedy (50 games),70.0%,100.0%,1882,PASS

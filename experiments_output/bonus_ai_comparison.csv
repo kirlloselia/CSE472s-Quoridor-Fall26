@@ -1,0 +1,3 @@
+Agent_A,Agent_B,Games,Agent_A_Wins,Agent_B_Wins,Draws,Agent_A_WinRate,Agent_B_WinRate,Agent_A_AvgDepth,Agent_B_AvgDepth,Avg_Plies,Agent_A_MaxMoveMs,Agent_B_MaxMoveMs
+HardAI,HardAI+Bonus,10,5,5,0,50.0%,50.0%,4.69,5.48,56.2,1886,1884
+HardAI,MctsAI,10,6,4,0,60.0%,40.0%,5.05,7.90,61.5,1904,1943

@@ -1,0 +1,6 @@
+Agent_A,Agent_B,Games,Agent_A_Wins,Agent_B_Wins,Draws,Agent_A_WinRate,Agent_B_WinRate,Avg_Plies,Agent_A_MaxMoveMs,Agent_B_MaxMoveMs
+RandomAI,MinimaxAI(d=3),50,0,50,0,0.0%,100.0%,20.1,22,3532
+GreedyAI,MinimaxAI(d=3),50,0,50,0,0.0%,100.0%,15.5,0,1153
+RandomAI,HardAI,50,0,50,0,0.0%,100.0%,21.0,0,1890
+GreedyAI,HardAI,50,0,50,0,0.0%,100.0%,14.5,0,1882
+MinimaxAI(d=3),HardAI,50,2,48,0,4.0%,96.0%,60.0,2500,1907
