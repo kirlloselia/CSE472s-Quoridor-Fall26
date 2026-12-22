@@ -1,0 +1,76 @@
+/*
+ * Quoridor AI — JavaFX Theme Stylesheet
+ * Author: Andro
+ */
+
+.main-window {
+    -fx-background-color: #161b22;
+}
+
+.hud-panel {
+    -fx-background-color: #212832;
+    -fx-pref-width: 310px;
+    -fx-border-color: #303a46;
+    -fx-border-width: 0 0 0 1;
+}
+
+.hud-panel .label {
+    -fx-text-fill: #e6edf3;
+    -fx-font-size: 13px;
+}
+
+.hud-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f59e0b;
+}
+
+.turn-banner {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #38bdf8;
+    -fx-background-color: #1a212b;
+    -fx-padding: 8 10 8 10;
+    -fx-background-radius: 6;
+}
+
+.hud-panel .button,
+.hud-panel .toggle-button {
+    -fx-background-color: #323d4a;
+    -fx-text-fill: #f0f4f8;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12 8 12;
+    -fx-cursor: hand;
+    -fx-max-width: Infinity;
+}
+
+.hud-panel .button:hover,
+.hud-panel .toggle-button:hover {
+    -fx-background-color: #414f60;
+}
+
+.hud-panel .toggle-button:selected {
+    -fx-background-color: #d97706;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+
+.primary-button {
+    -fx-background-color: #2563eb;
+    -fx-font-weight: bold;
+}
+
+.primary-button:hover {
+    -fx-background-color: #1d4ed8;
+}
+
+.status-info {
+    -fx-text-fill: #a7f3d0;
+    -fx-font-size: 12px;
+}
+
+.status-error {
+    -fx-text-fill: #f87171;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
