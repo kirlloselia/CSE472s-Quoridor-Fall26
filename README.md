@@ -175,6 +175,18 @@ Full member checklists, deliverables, and ownership details are in [docs/TEAM_RO
 
 ## Experiment Charts & Screenshots
 
+### Latest Verified Benchmark Results (`2026-12-22`, 9 threads, `47/47` tests)
+
+| Benchmark | Result | Max Move Time | Status |
+| :--- | :--- | :--- | :--- |
+| **Hard vs Random** (50 alt. games) | **100.0%** (50–0, 0 draws) | `1,890 ms` | PASS (≥ 90%) |
+| **Hard vs Greedy** (50 alt. games) | **100.0%** (50–0, 0 draws) | `1,882 ms` | PASS (≥ 70%) |
+| **Hard vs Medium (d=3)** (50 alt. games) | **96.0%** (48–2, 0 draws) | `1,907 ms` (`Med: 2,500 ms`) | — |
+| **Alpha-Beta Pruning** (d=3, 20 positions) | `252,563.3` → `7,762.1` (**96.93%** saved) | — | — |
+| **Iterative Deepening Depth** (20 positions) | **avg = 4.70** (`min=4, max=5`) | `1,882 ms` | ≤ 2,000 ms |
+| **Bonus: Hard vs Hard+Bonus** (10 alt. games) | **5–5** (`avgDepth: 4.69 vs 5.48`) | `1,886 / 1,884 ms` | ≤ 2,000 ms |
+| **Bonus: Hard vs MctsAI** (10 alt. games) | **6–4** (`avgDepth: 5.05 vs 7.90` UCT) | `1,904 / 1,943 ms` | ≤ 2,000 ms |
+
 ### Experiment Results Charts
 
 #### AI Win Rates (50 Alternating Games per Matchup)
@@ -193,4 +205,15 @@ Full member checklists, deliverables, and ownership details are in [docs/TEAM_RO
 ![Bonus AI Comparison](experiments_output/chart_bonus_ai_comparison.png)
 
 ### GUI Screenshots
-_Add gameplay and setup dialog screenshots here before final submission._
+
+#### Match Setup Dialog (Modes, AI Difficulty, First Turn, Custom Board & Walls)
+![Match Setup Dialog](docs/screenshots/setup_dialog.png)
+
+#### Human vs Human Gameplay & Interactive Wall Hover Preview
+![Human vs Human Wall Preview](docs/screenshots/hvh_wall_preview.png)
+
+#### Human vs Hard AI Midgame (Live Alpha-Beta + ID Search Telemetry)
+![Human vs Hard AI Midgame](docs/screenshots/hvai_hard_midgame.png)
+
+#### 4-Player Bonus Mode (4 Goal Edges & Multi-AI Lineup)
+![4-Player Bonus Mode](docs/screenshots/four_player_mode.png)
