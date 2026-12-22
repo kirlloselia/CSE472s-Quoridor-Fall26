@@ -35,7 +35,7 @@ public class Benchmarks {
 
     public static final int MIN_POSITIONS = 20;
     private static final String WEIGHT_POS_DESC =
-            "9x9 | P1=(4,4) [10 walls] | P2=(6,0) [10 walls] | Walls=[V(6,1), V(4,1)] | P1 to move | Minimax depth=2";
+            "9x9 | P1=(4,4) [9 walls] | P2=(6,0) [9 walls] | Walls=[V(6,1), V(4,1)] | P1 to move | Minimax depth=2";
 
     /** Generates diverse opening/midgame 9x9 positions (70% Greedy, 30% Random) deterministically. */
     private List<GameState> generateSamplePositions(int count) {
@@ -124,6 +124,8 @@ public class Benchmarks {
         state.getPlayer(PlayerId.P2).moveTo(new Position(6, 0));
         state.getBoard().placeWall(new Wall(6, 1, Orientation.VERTICAL));
         state.getBoard().placeWall(new Wall(4, 1, Orientation.VERTICAL));
+        state.getPlayer(PlayerId.P1).decrementWalls();
+        state.getPlayer(PlayerId.P2).decrementWalls();
 
         PathFinder pf = new PathFinder();
         MoveValidator mv = new MoveValidator(pf);
