@@ -187,7 +187,7 @@ public class GameController {
             case EASY_RANDOM -> new RandomAI();
             case EASY_GREEDY -> new GreedyAI();
             case MEDIUM -> new MinimaxAI();
-            case HARD -> HardAI.withBonusOptimizations(limitMs);
+            case HARD -> new HardAI(limitMs, 20, new HeuristicEvaluator(), new MoveValidator(), true, false, false, true);
             case BONUS_MCTS -> new MctsAI(limitMs, MctsAI.DEFAULT_EXPLORATION_C, new MoveValidator(), new HeuristicEvaluator());
         };
     }
