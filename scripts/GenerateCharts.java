@@ -171,7 +171,7 @@ public class GenerateCharts {
 
         drawHeader(g, w,
                 "Hard AI Strength Targets Verification",
-                "Required Thresholds (Section 3.5): >= 90% vs Random AI and >= 70% vs Greedy AI over 50 Alternating Games");
+                "Required Thresholds: >= 90% vs Random AI and >= 70% vs Greedy AI over 50 Alternating Games");
 
         drawLegend(g, w / 2, 118,
                 new String[]{"Required Target %", "Actual Hard AI Win %"},
@@ -469,7 +469,7 @@ public class GenerateCharts {
         Graphics2D g = initGraphics(img);
 
         drawHeader(g, w,
-                "Bonus AI Innovations Comparison (Section 5)",
+                "Bonus AI Innovations Comparison",
                 String.format(Locale.US,
                         "Plain Alpha-Beta HardAI vs HardAI+Bonus (TT + MoveOrderer + OpeningBook) and MctsAI (%d Alternating Games Each)",
                         games));
