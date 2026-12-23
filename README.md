@@ -5,7 +5,7 @@ A Java 21 & JavaFX implementation of the strategic board game **Quoridor** featu
 - **Course:** CSE472s — Artificial Intelligence (Fall 2026)
 - **Deadline:** Thursday, 24 December 2026, 11:59 PM (Cairo time)
 - **Repository:** [kirlloselia/CSE472s-Quoridor-Fall26](https://github.com/kirlloselia/CSE472s-Quoridor-Fall26)
-- **Demo Video:** _TBD_
+- **Demo Video:** [https://drive.google.com/file/d/18SiGuTO-F7m5PJWYXE7tJLvxQHMWieqc/view?usp=sharing](https://drive.google.com/file/d/18SiGuTO-F7m5PJWYXE7tJLvxQHMWieqc/view?usp=sharing)
 
 ---
 
